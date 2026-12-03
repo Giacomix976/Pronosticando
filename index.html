@@ -112,6 +112,35 @@ async function loadH2HAdmin(){
  document.querySelectorAll('[data-legacy]').forEach(b=>b.onclick=async()=>{const id=b.dataset.legacy,v=$('legacy-'+id).value;if(v===''||Number(v)<0)return msg('Inserisci un punteggio valido.',true);const {error}=await sb.from('head_to_head_legacy').upsert({player_id:id,points:Number(v),updated_at:new Date().toISOString()},{onConflict:'player_id'});if(error)return msg(error.message,true);msg('Punteggio storico aggiornato.');await loadH2H()});
 }
 $('h2hAdd').onclick=async()=>{const day=$('h2hDay').value,p1=$('h2hP1').value,p2=$('h2hP2').value;if(!day||!p1||!p2)return msg('Seleziona giornata e due giocatori.',true);if(p1===p2)return msg('Scegli due giocatori diversi.',true);const {error}=await sb.from('head_to_head_fixtures').insert({matchday_id:day,player1_id:p1,player2_id:p2});if(error)return msg(error.message,true);msg('Scontro diretto futuro creato.');await loadH2HAdmin()};
+// Archivio locale iniziale dei calciatori più conosciuti. Non usa API o servizi a pagamento.
+// Per i nomi non presenti, il ruolo resta selezionabile manualmente.
+const SCORER_ROSTER = {
+  'Lautaro Martínez':'forward','Marcus Thuram':'forward','Francesco Pio Esposito':'forward','Mehdi Taremi':'forward','Marko Arnautović':'forward',
+  'Nicolò Barella':'midfielder','Hakan Çalhanoğlu':'midfielder','Henrikh Mkhitaryan':'midfielder','Piotr Zieliński':'midfielder','Davide Frattesi':'midfielder','Carlos Augusto':'defender','Federico Dimarco':'defender','Alessandro Bastoni':'defender','Stefan de Vrij':'defender','Benjamin Pavard':'defender','Yann Sommer':'goalkeeper',
+  'Rafael Leão':'forward','Christian Pulisic':'forward','Santiago Giménez':'forward','Tammy Abraham':'forward','Álvaro Morata':'forward','Christopher Nkunku':'forward','Ruben Loftus-Cheek':'midfielder','Youssouf Fofana':'midfielder','Tijjani Reijnders':'midfielder','Ismaël Bennacer':'midfielder','Theo Hernández':'defender','Fikayo Tomori':'defender','Matteo Gabbia':'defender','Mike Maignan':'goalkeeper',
+  'Dušan Vlahović':'forward','Kenan Yıldız':'forward','Jonathan David':'forward','Arkadiusz Milik':'forward','Francisco Conceição':'forward','Teun Koopmeiners':'midfielder','Manuel Locatelli':'midfielder','Khephren Thuram':'midfielder','Weston McKennie':'midfielder','Andrea Cambiaso':'defender','Gleison Bremer':'defender','Pierre Kalulu':'defender','Federico Gatti':'defender','Michele Di Gregorio':'goalkeeper',
+  'Romelu Lukaku':'forward','Rasmus Højlund':'forward','Matteo Politano':'forward','David Neres':'forward','Giovanni Simeone':'forward','Scott McTominay':'midfielder','Stanislav Lobotka':'midfielder','Frank Anguissa':'midfielder','Billy Gilmour':'midfielder','Alessandro Buongiorno':'defender','Amir Rrahmani':'defender','Giovanni Di Lorenzo':'defender','Alex Meret':'goalkeeper',
+  'Paulo Dybala':'forward','Artem Dovbyk':'forward','Matías Soulé':'forward','Eldor Shomurodov':'forward','Lorenzo Pellegrini':'midfielder','Bryan Cristante':'midfielder','Manu Koné':'midfielder','Angeliño':'defender','Gianluca Mancini':'defender','Evan Ndicka':'defender','Mile Svilar':'goalkeeper',
+  'Moise Kean':'forward','Albert Gudmundsson':'forward','Robin Gosens':'defender','Nicolás González':'forward','Edin Džeko':'forward','Rolando Mandragora':'midfielder','Dodô':'defender','David de Gea':'goalkeeper',
+  'Duván Zapata':'forward','Ademola Lookman':'forward','Charles De Ketelaere':'forward','Gianluca Scamacca':'forward','Mateo Retegui':'forward','Mario Pašalić':'midfielder','Éderson':'midfielder','Marten de Roon':'midfielder','Sead Kolašinac':'defender','Berat Djimsiti':'defender','Marco Carnesecchi':'goalkeeper',
+  'Ciro Immobile':'forward','Boulaye Dia':'forward','Mattia Zaccagni':'forward','Pedro':'forward','Fisayo Dele-Bashiru':'midfielder','Matías Vecino':'midfielder','Mattéo Guendouzi':'midfielder','Alessio Romagnoli':'defender','Mario Gila':'defender','Nuno Tavares':'defender','Ivan Provedel':'goalkeeper',
+  'Kylian Mbappé':'forward','Vinícius Júnior':'forward','Rodrygo':'forward','Jude Bellingham':'midfielder','Federico Valverde':'midfielder','Aurélien Tchouaméni':'midfielder','Eduardo Camavinga':'midfielder','Antonio Rüdiger':'defender','Éder Militão':'defender','Dani Carvajal':'defender','Thibaut Courtois':'goalkeeper',
+  'Lamine Yamal':'forward','Robert Lewandowski':'forward','Raphinha':'forward','Ferran Torres':'forward','Pedri':'midfielder','Gavi':'midfielder','Frenkie de Jong':'midfielder','Dani Olmo':'midfielder','Ronald Araújo':'defender','Jules Koundé':'defender','Pau Cubarsí':'defender','Alejandro Balde':'defender','Marc-André ter Stegen':'goalkeeper',
+  'Erling Haaland':'forward','Phil Foden':'forward','Jérémy Doku':'forward','Omar Marmoush':'forward','Kevin De Bruyne':'midfielder','Rodri':'midfielder','Bernardo Silva':'midfielder','İlkay Gündoğan':'midfielder','Rúben Dias':'defender','Joško Gvardiol':'defender','John Stones':'defender','Ederson':'goalkeeper',
+  'Mohamed Salah':'forward','Cody Gakpo':'forward','Luis Díaz':'forward','Darwin Núñez':'forward','Dominik Szoboszlai':'midfielder','Alexis Mac Allister':'midfielder','Ryan Gravenberch':'midfielder','Virgil van Dijk':'defender','Ibrahima Konaté':'defender','Trent Alexander-Arnold':'defender','Alisson Becker':'goalkeeper',
+  'Bukayo Saka':'forward','Kai Havertz':'forward','Gabriel Martinelli':'forward','Leandro Trossard':'forward','Martin Ødegaard':'midfielder','Declan Rice':'midfielder','Mikel Merino':'midfielder','William Saliba':'defender','Gabriel Magalhães':'defender','Ben White':'defender','David Raya':'goalkeeper',
+  'Cole Palmer':'forward','Nicolas Jackson':'forward','Pedro Neto':'forward','Christopher Nkunku':'forward','Enzo Fernández':'midfielder','Moisés Caicedo':'midfielder','Romeo Lavia':'midfielder','Reece James':'defender','Levi Colwill':'defender','Marc Cucurella':'defender','Robert Sánchez':'goalkeeper',
+  'Harry Kane':'forward','Jamal Musiala':'midfielder','Michael Olise':'forward','Leroy Sané':'forward','Thomas Müller':'forward','Joshua Kimmich':'midfielder','Leon Goretzka':'midfielder','Dayot Upamecano':'defender','Kim Min-jae':'defender','Alphonso Davies':'defender','Manuel Neuer':'goalkeeper',
+  'Ousmane Dembélé':'forward','Bradley Barcola':'forward','Gonçalo Ramos':'forward','Désiré Doué':'forward','Vitinha':'midfielder','João Neves':'midfielder','Warren Zaïre-Emery':'midfielder','Marquinhos':'defender','Achraf Hakimi':'defender','Nuno Mendes':'defender','Gianluigi Donnarumma':'goalkeeper'
+};
+function normalizeScorerName(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
+const SCORER_ROLE_KEYS={forward:'Attaccante',midfielder:'Centrocampista',defender:'Difensore',goalkeeper:'Portiere'};
+function findScorerRole(name){const key=normalizeScorerName(name);for(const [n,r] of Object.entries(SCORER_ROSTER))if(normalizeScorerName(n)===key)return r;return null}
+function setupScorerAutocomplete(){const input=$('sn'),role=$('sr'),hint=$('scorer-role-hint'),list=$('scorer-roster');if(!input||!role)return;
+ if(list)list.innerHTML=Object.keys(SCORER_ROSTER).sort((a,b)=>a.localeCompare(b,'it')).map(n=>`<option value="${esc(n)}"></option>`).join('');
+ const apply=()=>{const found=findScorerRole(input.value);if(found){role.value=found;if(hint)hint.textContent='✓ Ruolo riconosciuto automaticamente: '+SCORER_ROLE_KEYS[found]+'.';}else if(input.value.trim()){if(hint)hint.textContent='Giocatore non presente nell’archivio: seleziona manualmente il ruolo.';}else if(hint)hint.textContent='Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.'};
+ input.addEventListener('input',apply);input.addEventListener('change',apply);input.addEventListener('blur',apply);apply();
+}
 async function loadScorers(){
  let r=await sb.from('scorer_predictions').select('*').eq('player_id',player.id);
  if(r.error){$('scorerform').innerHTML='<p class="muted">Impossibile caricare il marcatore: '+esc(r.error.message)+'</p>';return}
@@ -133,23 +162,23 @@ async function loadScorers(){
    $('scorerform').innerHTML=`<p class="notice error">Sono presenti più marcatori per ${esc(dayDisplayName(day))}. Contatta un amministratore per correggere i dati.</p>`;
  } else if(existing.length===1){
    const x=existing[0];
-   $('scorerform').innerHTML=`<div class="match"><b>${esc(dayDisplayName(day))}</b><p>La tua scelta: <strong>${esc(x.scorer_name)}</strong> · ${esc(x.scorer_role)} ${x.is_own_goal?'· Autogol':''}</p>
-   ${open?`<label>Modifica il marcatore di questa giornata</label><input id="sn" value="${esc(x.scorer_name)}" placeholder="Nome e cognome">
+   $('scorerform').innerHTML=`<div class="match"><b>${esc(dayDisplayName(day))}</b><p>La tua scelta: <strong>${esc(x.scorer_name)}</strong> · ${esc(scorerRoleLabel(x.scorer_role))} ${x.is_own_goal?'· Autogol':''}</p>
+   ${open?`<label>Modifica il marcatore di questa giornata</label><input id="sn" value="${esc(x.scorer_name)}" placeholder="Nome e cognome" list="scorer-roster"><datalist id="scorer-roster"></datalist><p id="scorer-role-hint" class="tiny muted">Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.</p>
    <div class="row"><select id="sr"><option value="forward" ${x.scorer_role==='forward'?'selected':''}>Attaccante</option><option value="midfielder" ${x.scorer_role==='midfielder'?'selected':''}>Centrocampista</option><option value="defender" ${x.scorer_role==='defender'?'selected':''}>Difensore</option><option value="goalkeeper" ${x.scorer_role==='goalkeeper'?'selected':''}>Portiere</option></select><label><input type="checkbox" id="og" style="width:auto" ${x.is_own_goal?'checked':''}> Autogol</label></div>
    <button id="saveOneScorer">Aggiorna marcatore</button>`:'<p class="tiny muted">Scelta bloccata: la giornata non è più aperta.</p>'}</div>`;
-   if(open)$('saveOneScorer').onclick=()=>saveScorer(x.match_id,x.id,day.id);
+   if(open){setupScorerAutocomplete();$('saveOneScorer').onclick=()=>saveScorer(x.match_id,x.id,day.id);}
  } else if(open){
    $('scorerform').innerHTML=`<div class="match"><b>${esc(dayDisplayName(day))}</b><p class="tiny muted">Il marcatore si sblocca insieme ai pronostici di questa giornata. Le altre giornate restano bloccate.</p>
-   <label>Nome e cognome del marcatore</label><input id="sn" placeholder="Es. Lautaro Martínez">
+   <label>Nome e cognome del marcatore</label><input id="sn" placeholder="Es. Lautaro Martínez" list="scorer-roster"><datalist id="scorer-roster"></datalist><p id="scorer-role-hint" class="tiny muted">Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.</p>
    <div class="row"><select id="sr"><option value="forward">Attaccante</option><option value="midfielder">Centrocampista</option><option value="defender">Difensore</option><option value="goalkeeper">Portiere</option></select><label><input type="checkbox" id="og" style="width:auto"> Autogol</label></div>
    <button id="saveOneScorer">Salva marcatore</button></div>`;
-   $('saveOneScorer').onclick=()=>saveScorer(firstMatch.id,null,day.id);
+   setupScorerAutocomplete();$('saveOneScorer').onclick=()=>saveScorer(firstMatch.id,null,day.id);
  } else {
    $('scorerform').innerHTML=`<p class="muted">Il marcatore di ${esc(dayDisplayName(day))} non è ancora disponibile: si sbloccherà quando si apriranno i pronostici della giornata.</p>`;
  }
  $('scorerlist').innerHTML=rows.filter(x=>!dayMatches.some(m=>m.id===x.match_id)).map(x=>{
    const m=matches.find(mm=>mm.id===x.match_id),d=days.find(dd=>dd.id===m?.matchday_id);
-   return `<div class="listrow">${esc(dayDisplayName(d||{label:'Giornata'}))}: ${esc(x.scorer_name)} · ${esc(x.scorer_role)} ${x.is_own_goal?'· Autogol':''}</div>`;
+   return `<div class="listrow">${esc(dayDisplayName(d||{label:'Giornata'}))}: ${esc(x.scorer_name)} · ${esc(scorerRoleLabel(x.scorer_role))} ${x.is_own_goal?'· Autogol':''}</div>`;
  }).join('');
 }
 async function saveScorer(id,existingId,dayId){
@@ -160,7 +189,7 @@ async function saveScorer(id,existingId,dayId){
    return msg('I pronostici marcatori per questa giornata non sono aperti.',true);
  let name=$('sn').value.trim();
  if(!name)return msg('Inserisci il nome del marcatore.',true);
- let payload={match_id:id,player_id:player.id,scorer_name:name,scorer_role:$('sr').value,is_own_goal:$('og').checked};
+ let inferredRole=findScorerRole(name);let payload={match_id:id,player_id:player.id,scorer_name:name,scorer_role:inferredRole||$('sr').value,is_own_goal:$('og').checked};
  let result=existingId
    ?await sb.from('scorer_predictions').update(payload).eq('id',existingId)
    :await sb.from('scorer_predictions').insert(payload);
@@ -215,15 +244,18 @@ async function loadScorerAdmin(){
  const pmap=Object.fromEntries((pr.data||[]).map(p=>[p.id,p.display_name]));
  const mmap=Object.fromEntries(matches.map(m=>[m.id,m]));
  const rows=sr.data||[];
- if(!rows.length){$('scoreradmin').innerHTML='<p class="muted">Nessun marcatore inserito.</p>';return}
- $('scoreradmin').innerHTML=rows.map(x=>{const m=mmap[x.match_id];return `<div class="listrow" style="gap:10px;align-items:center;flex-wrap:wrap"><span><b>${esc(pmap[x.player_id]||'Giocatore')}</b> · ${esc(x.scorer_name)} (${esc(x.scorer_role)})<br><span class="tiny muted">${esc(m?m.home_team+' - '+m.away_team:'Partita')} ${x.is_own_goal?'· Autogol':''}</span></span><span><b>${x.is_correct===true?'CORRETTO':x.is_correct===false?'ERRATO':'DA VERIFICARE'}</b> <button class="secondary" data-scorer-correct="${x.id}" data-value="true">Corretto</button> <button class="secondary" data-scorer-correct="${x.id}" data-value="false">Errato</button></span></div>`}).join('');
+ const pending=rows.filter(x=>x.is_correct===null);
+ const verified=rows.filter(x=>x.is_correct!==null);
+ const rowHtml=x=>{const m=mmap[x.match_id];return `<div class="listrow" style="gap:10px;align-items:center;flex-wrap:wrap"><span><b>${esc(pmap[x.player_id]||'Giocatore')}</b> · ${esc(x.scorer_name)} (${esc(scorerRoleLabel(x.scorer_role))})<br><span class="tiny muted">${esc(m?m.home_team+' - '+m.away_team:'Partita')} ${x.is_own_goal?'· Autogol':''}</span></span><span><button class="secondary" data-scorer-correct="${x.id}" data-value="true">Corretto</button> <button class="secondary" data-scorer-correct="${x.id}" data-value="false">Errato</button></span></div>`};
+ const historyHtml=x=>{const m=mmap[x.match_id];return `<div class="listrow" style="gap:10px;align-items:center;flex-wrap:wrap"><span><b>${esc(pmap[x.player_id]||'Giocatore')}</b> · ${esc(x.scorer_name)} (${esc(scorerRoleLabel(x.scorer_role))})<br><span class="tiny muted">${esc(m?m.home_team+' - '+m.away_team:'Partita')} ${x.is_own_goal?'· Autogol':''}</span></span><b>${x.is_correct===true?'CORRETTO':'ERRATO'}</b></div>`};
+ $('scoreradmin').innerHTML=`<h4>Da verificare (${pending.length})</h4>${pending.length?pending.map(rowHtml).join(''):'<p class="muted">Nessun marcatore in sospeso. Tutti verificati! 🎉</p>'}<details style="margin-top:14px"><summary>Storico marcatori verificati (${verified.length})</summary><div style="margin-top:8px">${verified.length?verified.map(historyHtml).join(''):'<p class="muted">Lo storico è vuoto.</p>'}</div></details>`;
  document.querySelectorAll('[data-scorer-correct]').forEach(b=>b.onclick=async()=>{
   b.disabled=true;
   const {error}=await sb.from('scorer_predictions').update({is_correct:b.dataset.value==='true'}).eq('id',b.dataset.scorerCorrect);
   if(error){b.disabled=false;return msg('Errore aggiornamento marcatore: '+error.message,true)}
   const calc=await sb.rpc('recalculate_pronosticando_scores');
-  if(calc.error){b.disabled=false;return msg('Marcatore aggiornato, ma ricalcolo non riuscito: '+calc.error.message,true)}
-  msg('Esito marcatore aggiornato e punteggi ricalcolati.');
+  if(calc.error){b.disabled=false;return msg('Esito salvato, ma ricalcolo non riuscito: '+calc.error.message,true)}
+  msg('Marcatore verificato: rimosso dalle verifiche in sospeso e classifica aggiornata.');
   await Promise.all([loadScorerAdmin(),loadRanking()]);
  });
 }
@@ -237,6 +269,7 @@ $('recalcScores').onclick=async()=>{
 };
 async function loadPlayersAdmin(){let {data,error}=await sb.from('players').select('id,display_name,auth_user_id,is_admin,favorite_team,favorite_team_2').order('display_name');if(error){$('playersadmin').textContent=error.message;return}$('playersadmin').innerHTML=(data||[]).map(p=>`<div class="listrow"><span>${esc(p.display_name)} ${p.is_admin?'· ADMIN':''}<br><small class="muted">${esc(p.favorite_team||'')} / ${esc(p.favorite_team_2||'')}</small></span><span>${p.auth_user_id?'Account collegato':'<b>Da collegare</b>'}</span></div>`).join('')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function scorerRoleLabel(role){return ({forward:'Attaccante',midfielder:'Centrocampista',defender:'Difensore',goalkeeper:'Portiere'})[role]||role||'Ruolo non indicato'}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['pred','rank','h2h','scorers','admin'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab))});
 
 $('syncUEFA').onclick=async()=>{
