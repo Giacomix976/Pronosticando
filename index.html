@@ -45,7 +45,7 @@ main{max-width:1050px;margin:auto;padding:22px 15px 60px}.brand{display:flex;ali
 <div class="card"><h3>Aggiungi partita bonus manualmente</h3>
 <p class="muted tiny">Aggiungi una sola partita bonus alla giornata selezionata. La partita sarà visibile a tutti e seguirà la scadenza della giornata.</p>
 <div class="grid">
-<div><label>Competizione e giornata</label><select id="bonusDay"></select><div id="bonusTarget" class="notice" style="margin-top:8px">Seleziona una giornata per vedere la competizione di destinazione.</div></div>
+<div><label>Competizione e giornata <span class="tiny muted">· in ordine cronologico</span></label><select id="bonusDay"></select><div id="bonusTarget" class="notice" style="margin-top:8px">Seleziona una giornata per vedere la competizione di destinazione.</div></div>
 <div><label>Squadra casa</label><input id="bonusHome" placeholder="Es. Real Madrid"></div>
 <div><label>Squadra ospite</label><input id="bonusAway" placeholder="Es. Bayern Monaco"></div>
 <div><label>Data e ora</label><input id="bonusKickoff" type="datetime-local"></div>
@@ -104,7 +104,20 @@ function competitionMark(name){
 }
 function dayBadge(day){return `${competitionMark(competitionName(day))}<span>${esc(dayDisplayName(day))}</span>`}
 function competitionSelectMark(name){const n=String(name||'').toLowerCase();return n.includes('champions')?'✦':n.includes('europa')?'🟠':n.includes('conference')?'🟢':n.includes('serie a')?'🔵':n.includes('premier')?'♛':'⚽'}
-async function loadDays(){let r=await sb.from('matchdays').select('*').order('created_at',{ascending:false});if(r.error){msg(r.error.message,true);return}days=r.data||[];$('matchday').innerHTML=days.map(x=>`<option value="${x.id}">${esc(competitionSelectMark(competitionName(x)))} ${esc(dayDisplayName(x))}</option>`).join('');$('bonusDay').innerHTML=days.map(x=>`<option value="${x.id}">${esc(competitionSelectMark(competitionName(x)))} ${esc(dayDisplayName(x))}</option>`).join('');updateBonusTarget()}
+async function loadDays(){let r=await sb.from('matchdays').select('*').order('created_at',{ascending:false});if(r.error){msg(r.error.message,true);return}days=r.data||[];$('matchday').innerHTML=days.map(x=>`<option value=\"${x.id}\">${esc(competitionSelectMark(competitionName(x)))} ${esc(dayDisplayName(x))}</option>`).join('');renderBonusDayOptions();updateBonusTarget()}
+function renderBonusDayOptions(){
+ const select=$('bonusDay');if(!select)return;
+ const previous=select.value;
+ const chronological=[...days].sort((a,b)=>{
+  const firstMatchTime=d=>{const times=matches.filter(m=>m.matchday_id===d.id&&m.kickoff_at).map(m=>new Date(m.kickoff_at).getTime()).filter(Number.isFinite);return times.length?Math.min(...times):Number.MAX_SAFE_INTEGER};
+  const diff=firstMatchTime(a)-firstMatchTime(b);
+  if(diff!==0)return diff;
+  return String(a.label||'').localeCompare(String(b.label||''),'it',{numeric:true});
+ });
+ select.innerHTML=chronological.map(d=>`<option value=\"${d.id}\">${esc(competitionSelectMark(competitionName(d)))} ${esc(dayDisplayName(d))}</option>`).join('');
+ if(chronological.some(d=>d.id===previous))select.value=previous;
+ updateBonusTarget();
+}
 function updateBonusTarget(){const day=days.find(x=>x.id===$('bonusDay').value);const target=$('bonusTarget');if(!target)return;if(!day){target.textContent='Nessuna giornata disponibile.';return}const comp=competitionName(day);target.innerHTML=`${competitionMark(comp)} <strong>Destinazione: ${esc(comp)} — ${esc(day.label)}</strong><br><span class="tiny">La partita bonus verrà inserita esattamente in questa giornata.</span>`;}
 $('bonusDay').addEventListener('change',updateBonusTarget);
 function dayStart(dayId){let ts=matches.filter(m=>m.matchday_id===dayId&&m.kickoff_at).map(m=>new Date(m.kickoff_at).getTime());return ts.length?Math.min(...ts):Number.MAX_SAFE_INTEGER}
@@ -124,7 +137,7 @@ function renderSelectedMatches(){let day=days.find(d=>d.id===selectedDayId),list
  home.addEventListener('input',updateState);away.addEventListener('input',updateState);
 })}
 let predictionMap={};
-async function loadMatches(){let r=await sb.from('matches').select('*').order('kickoff_at');if(r.error){msg(r.error.message,true);return}matches=r.data||[];let pr=await sb.from('predictions').select('*').eq('player_id',player.id);predictionMap={};(pr.data||[]).forEach(p=>predictionMap[p.match_id]=p);renderMatchday();if(isAdmin)renderAdminMatches()}
+async function loadMatches(){let r=await sb.from('matches').select('*').order('kickoff_at');if(r.error){msg(r.error.message,true);return}matches=r.data||[];renderBonusDayOptions();let pr=await sb.from('predictions').select('*').eq('player_id',player.id);predictionMap={};(pr.data||[]).forEach(p=>predictionMap[p.match_id]=p);renderMatchday();if(isAdmin)renderAdminMatches()}
 async function savePrediction(id){
  let match=matches.find(m=>m.id===id),day=days.find(d=>d.id===match?.matchday_id);
  if(!match||match.matchday_id!==activeDayId||day?.deadline_at&&new Date(day.deadline_at)<=new Date()||match.kickoff_at&&new Date(match.kickoff_at)<=new Date())return msg('I pronostici per questa partita non sono aperti.',true);
