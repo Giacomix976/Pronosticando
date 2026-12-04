@@ -84,7 +84,13 @@ $('login').onclick=async()=>{let {data,error}=await sb.auth.signInWithPassword({
 $('signup').onclick=async()=>{let email=$('email').value.trim(),password=$('password').value;if(!email||password.length<6)return msg('Inserisci email e password di almeno 6 caratteri.',true);let {error}=await sb.auth.signUp({email,password});if(error)return msg(error.message,true);msg('Account creato. Conferma l’email se richiesto, poi chiedi all’amministratore di collegarlo al tuo giocatore.')};
 $('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
 async function loadUser(u){user=u;let {data,error}=await sb.from('players').select('*').eq('auth_user_id',u.id).maybeSingle();if(error)return msg('Errore lettura giocatore: '+error.message,true);if(!data)return msg('Account autenticato ma non collegato a un giocatore. Un amministratore deve associare il tuo account al tuo nome nella tabella players.',true);player=data;isAdmin=!!data.is_admin;$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('userpill').textContent=data.display_name+(isAdmin?' · ADMIN':'');$('welcome').textContent='Ciao, '+data.display_name;if(isAdmin)$('adminTab').classList.remove('hidden');await refreshAll()}
-async function refreshAll(){await Promise.all([loadCompetitions(),loadDays(),loadRanking()]);await loadMatches();await loadScorers();await loadH2H();if(isAdmin){await loadPlayersAdmin();await loadScorerAdmin();await loadH2HAdmin()}}
+async function refreshAll(){
+ // Carica prima le competizioni: le etichette delle giornate (anche nel menu bonus)
+ // dipendono da competitionName() e non devono essere costruite prima che competitions sia popolato.
+ await loadCompetitions();
+ await Promise.all([loadDays(),loadRanking()]);
+ await loadMatches();await loadScorers();await loadH2H();if(isAdmin){await loadPlayersAdmin();await loadScorerAdmin();await loadH2HAdmin()}
+}
 async function loadCompetitions(){let r=await sb.from('competitions').select('*').order('created_at');if(r.error){msg(r.error.message,true);return}competitions=r.data||[];$('daycomp').innerHTML=competitions.map(x=>`<option value="${x.id}">${esc(competitionSelectMark(x.name))} ${esc(x.name)}</option>`).join('')}
 function competitionName(day){return competitions.find(c=>c.id===day.competition_id)?.name||'Competizione'}
 function dayDisplayName(day){return `${competitionName(day)} · ${day.label}`}
