@@ -101,6 +101,28 @@ button:active{transform:scale(.97);}
 @keyframes introFade{0%,72%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){#kickoffIntro{display:none!important}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
+
+/* Home: personal ranking card */
+.my-position-card{
+ margin:14px 0 18px;padding:18px 20px;border-radius:18px;position:relative;overflow:hidden;
+ background:radial-gradient(ellipse at 92% 10%,rgba(186,255,56,.15),transparent 42%),
+ linear-gradient(125deg,#17271a 0%,#101a12 58%,#0b120d 100%);
+ border:1px solid rgba(186,255,56,.30);box-shadow:0 12px 30px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.04);
+}
+.my-position-card:after{content:"⚽";position:absolute;right:18px;bottom:-24px;font-size:104px;opacity:.055;transform:rotate(-18deg);pointer-events:none}
+.my-position-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.my-position-kicker{font-size:11px;font-weight:900;letter-spacing:1.6px;color:#c5f77a}
+.my-position-live{font-size:9px;letter-spacing:1px;font-weight:800;color:#9bb39b;border:1px solid #3b543d;padding:4px 8px;border-radius:30px}
+.my-position-main{display:flex;align-items:center;gap:22px;margin-top:13px}
+.my-position-label{font-size:12px;color:#a8b8a7;margin-bottom:3px}
+.my-position-rank{font-size:clamp(34px,7vw,48px);font-weight:950;line-height:1;color:#d4ff83;text-shadow:0 0 22px rgba(186,255,56,.18)}
+.my-position-points{font-size:clamp(26px,5vw,36px);font-weight:900;line-height:1;color:#f5f8f2}
+.my-position-points small{font-size:13px;color:#a8b8a7;font-weight:700}
+.my-position-divider{width:1px;height:48px;background:linear-gradient(180deg,transparent,#536c4d,transparent)}
+.my-position-message{margin-top:12px;padding-top:10px;border-top:1px solid rgba(160,194,151,.14);font-size:12px;color:#aebdaa}
+.my-position-card.position-first .my-position-rank{color:#ffe28a;text-shadow:0 0 24px rgba(255,205,77,.22)}
+@media(max-width:520px){.my-position-card{padding:15px 16px}.my-position-main{gap:16px}.my-position-card:after{right:4px;font-size:84px}}
+
 </style>
 </head>
 <body>
@@ -114,6 +136,11 @@ button:active{transform:scale(.97);}
 <section id="auth" class="card hidden"><h2>Benvenuto in partita</h2><p class="muted">Accedi con l'account personale creato per PRONOSTICANDO.</p><div class="grid"><div><label>Email</label><input id="email" type="email" autocomplete="username"></div><div><label>Password</label><input id="password" type="password" autocomplete="current-password"></div></div><div class="row"><button id="login">Accedi</button><button id="signup" class="secondary">Crea account</button></div><p><button id="resendConfirmation" class="secondary" type="button">Reinvia email di conferma</button></p><p><button id="editConfig" class="secondary" type="button">Modifica collegamento Supabase</button></p><p class="tiny">Dopo la registrazione, il tuo account deve essere collegato al giocatore corrispondente da un amministratore.</p></section>
 <section id="app" class="hidden">
 <div class="card hero"><div><h2 id="welcome">Ciao!</h2><p class="muted">Pronostica, sfida gli amici e scala la classifica.</p></div><button id="logout" class="secondary">Esci</button></div>
+<div id="myPositionCard" class="my-position-card">
+ <div class="my-position-top"><span class="my-position-kicker">🏆 LA TUA CLASSIFICA</span><span class="my-position-live">AGGIORNATA</span></div>
+ <div class="my-position-main"><div><div class="my-position-label">La tua posizione</div><div id="myPositionRank" class="my-position-rank">—</div></div><div class="my-position-divider"></div><div><div class="my-position-label">Punti totali</div><div id="myPositionPoints" class="my-position-points">— <small>pt</small></div></div></div>
+ <div id="myPositionMessage" class="my-position-message">Caricamento classifica…</div>
+</div>
 <nav class="tabs"><button class="active" data-tab="pred">⚽ Pronostici</button><button data-tab="scorers">🥅 Marcatori</button><button data-tab="rank">🏆 Classifica</button><button data-tab="h2h">⚔️ Scontri diretti</button><button data-tab="admin" id="adminTab" class="hidden">Amministrazione</button></nav>
 <section id="tab-pred" class="card"><div class="hero"><h2>⚽ Pronostici</h2><button class="secondary" id="refresh">Aggiorna</button></div><label for="dayselect">Seleziona giornata</label><select id="dayselect"></select><div id="dayhint" class="notice hidden"></div><div id="matches" class="empty">Caricamento…</div></section>
 <section id="tab-rank" class="card hidden"><h2>🏆 Classifica generale</h2><div id="ranking" class="empty">Caricamento…</div></section>
@@ -243,7 +270,32 @@ async function savePrediction(id){
  if(state){state.style.display='inline-flex';state.textContent='✓ SALVATO';}
  msg('✓ Pronostico salvato correttamente!');
 }
-async function loadRanking(){let [p,s]=await Promise.all([sb.from('players').select('id,display_name'),sb.from('player_scores').select('player_id,points')]);if(p.error||s.error){$('ranking').textContent='Classifica non disponibile: '+(p.error?.message||s.error?.message);return}let totals={};(s.data||[]).forEach(x=>totals[x.player_id]=(totals[x.player_id]||0)+Number(x.points||0));let rows=(p.data||[]).map(x=>({...x,points:totals[x.id]||0})).sort((a,b)=>b.points-a.points);$('ranking').innerHTML=rows.map((x,i)=>`<div class="listrow"><b>${i+1}. ${esc(x.display_name)}</b><strong>${x.points} pt</strong></div>`).join('')||'Classifica vuota.'}
+async function loadRanking(){
+ let [p,s]=await Promise.all([sb.from('players').select('id,display_name'),sb.from('player_scores').select('player_id,points')]);
+ if(p.error||s.error){
+  const errorText='Classifica non disponibile: '+(p.error?.message||s.error?.message);
+  $('ranking').textContent=errorText;
+  if($('myPositionMessage'))$('myPositionMessage').textContent=errorText;
+  return;
+ }
+ let totals={};
+ (s.data||[]).forEach(x=>totals[x.player_id]=(totals[x.player_id]||0)+Number(x.points||0));
+ let rows=(p.data||[]).map(x=>({...x,points:totals[x.id]||0})).sort((a,b)=>b.points-a.points||a.display_name.localeCompare(b.display_name));
+ $('ranking').innerHTML=rows.map((x,i)=>`<div class="listrow"><b>${i+1}. ${esc(x.display_name)}</b><strong>${x.points} pt</strong></div>`).join('')||'Classifica vuota.';
+ const myIndex=player?rows.findIndex(x=>x.id===player.id):-1;
+ const rankEl=$('myPositionRank'),pointsEl=$('myPositionPoints'),messageEl=$('myPositionMessage'),card=$('myPositionCard');
+ if(rankEl&&pointsEl&&messageEl&&card){
+  if(myIndex<0){rankEl.textContent='—';pointsEl.innerHTML='— <small>pt</small>';messageEl.textContent='Non risulti nella classifica generale.';}
+  else{
+   const me=rows[myIndex],rank=myIndex+1;
+   rankEl.textContent=rank+'°';
+   pointsEl.innerHTML=me.points+' <small>pt</small>';
+   card.classList.toggle('position-first',rank===1);
+   const ahead=rank>1?rows[myIndex-1]:null;
+   messageEl.textContent=rank===1?'Sei in testa! Continua così 💪':`Sei ${rank}° su ${rows.length} partecipanti${ahead?` · ${ahead.points-me.points} pt dal ${ahead.display_name}`:''}.`;
+  }
+ }
+}
 async function loadH2H(){
  const [players,legacy,fixtures]=await Promise.all([
   sb.from('players').select('id,display_name'),
