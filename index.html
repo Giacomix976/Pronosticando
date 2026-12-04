@@ -6,7 +6,7 @@
 <style>
 :root{--bg:#080d09;--panel:#111a13;--panel2:#17251a;--line:#2b3d2d;--green:#b8ff35;--muted:#9aaa9b;--text:#f4f8f1;--red:#ff7777}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1b2b1c,#080d09 62%);color:var(--text);font:15px system-ui,Arial;min-height:100vh}
-main{max-width:1050px;margin:auto;padding:22px 15px 60px}.brand{display:flex;align-items:center;gap:12px;margin:0 0 20px}.logo{background:var(--green);color:#10170c;border-radius:15px;width:48px;height:48px;display:grid;place-items:center;font-size:27px;font-weight:900}
+main{max-width:1050px;margin:auto;padding:22px 15px 60px}.brand{display:flex;align-items:center;gap:12px;margin:0 0 20px}.logo{width:210px;height:82px;display:flex;align-items:center;justify-content:center;flex:0 0 210px;overflow:hidden;border-radius:12px}.logo img{width:100%;height:100%;object-fit:cover;object-position:center;filter:drop-shadow(0 3px 8px #0008)}
 .compmark{display:inline-grid;place-items:center;vertical-align:middle;flex:0 0 25px;width:25px;height:25px;margin-right:7px;border-radius:8px;font-size:13px;font-weight:950;line-height:1;color:#fff;background:#53645a;border:1px solid #718276;box-shadow:0 1px 5px #0005}
 .compmark.ucl{border-radius:50%;background:radial-gradient(circle,#253b83,#10172d);color:#fff;font-size:21px;border-color:#8399ef}
 .compmark.uel{background:#e66a16;color:#fff}
@@ -24,7 +24,7 @@ main{max-width:1050px;margin:auto;padding:22px 15px 60px}.brand{display:flex;ali
 </style>
 </head>
 <body><main>
-<header class="brand"><div class="logo">♛</div><div><h1>PRONOSTICANDO</h1><small>IL CAMPIONATO TRA AMICI</small></div><span id="userpill" class="pill" style="margin-left:auto">NON CONNESSO</span></header>
+<header class="brand"><div class="logo"><img id="brandLogo" alt="Logo PRONOSTICANDO" src="logo-pronosticando.png"></div><div><h1>PRONOSTICANDO ⚽</h1><small>🏆 IL CAMPIONATO TRA AMICI</small></div><span id="userpill" class="pill" style="margin-left:auto">NON CONNESSO</span></header>
 <section id="setup" class="card"><div class="hero"><div><h2>Collega PRONOSTICANDO</h2><p class="muted">Inserisci i dati pubblici del progetto Supabase.</p></div><span class="pill">CONFIGURAZIONE INIZIALE</span></div>
 <label>Supabase Project URL</label><input id="url" placeholder="https://xxxx.supabase.co">
 <label>Supabase anon / publishable key</label><input id="key" placeholder="Chiave pubblica anon o publishable">
@@ -32,12 +32,12 @@ main{max-width:1050px;margin:auto;padding:22px 15px 60px}.brand{display:flex;ali
 <section id="auth" class="card hidden"><h2>Benvenuto in partita</h2><p class="muted">Accedi con l'account personale creato per PRONOSTICANDO.</p><div class="grid"><div><label>Email</label><input id="email" type="email" autocomplete="username"></div><div><label>Password</label><input id="password" type="password" autocomplete="current-password"></div></div><div class="row"><button id="login">Accedi</button><button id="signup" class="secondary">Crea account</button></div><p><button id="resendConfirmation" class="secondary" type="button">Reinvia email di conferma</button></p><p><button id="editConfig" class="secondary" type="button">Modifica collegamento Supabase</button></p><p class="tiny">Dopo la registrazione, il tuo account deve essere collegato al giocatore corrispondente da un amministratore.</p></section>
 <section id="app" class="hidden">
 <div class="card hero"><div><h2 id="welcome">Ciao!</h2><p class="muted">Pronostica, sfida gli amici e scala la classifica.</p></div><button id="logout" class="secondary">Esci</button></div>
-<nav class="tabs"><button class="active" data-tab="pred">Pronostici</button><button data-tab="rank">Classifica</button><button data-tab="h2h">Scontri diretti</button><button data-tab="scorers">Marcatori</button><button data-tab="admin" id="adminTab" class="hidden">Amministrazione</button></nav>
-<section id="tab-pred" class="card"><div class="hero"><h2>Pronostici</h2><button class="secondary" id="refresh">Aggiorna</button></div><label for="dayselect">Seleziona giornata</label><select id="dayselect"></select><div id="dayhint" class="notice hidden"></div><div id="matches" class="empty">Caricamento…</div></section>
-<section id="tab-rank" class="card hidden"><h2>Classifica generale</h2><div id="ranking" class="empty">Caricamento…</div></section>
-<section id="tab-h2h" class="card hidden"><h2>Classifica scontri diretti</h2><p class="tiny muted">Punteggi storici e confronti delle giornate future. I risultati degli scontri diretti sono separati dalla classifica generale.</p><div id="h2h-ranking" class="empty">Caricamento…</div></section>
-<section id="tab-scorers" class="card hidden"><h2>Marcatori</h2><p class="muted tiny">Il marcatore si sblocca insieme ai pronostici della giornata attiva. Le giornate future restano bloccate. Puoi correggere la scelta fino alla scadenza.</p><div id="scorerform"></div><div id="scorerlist"></div></section>
-<section id="tab-admin" class="card hidden"><h2>Pannello amministratore</h2><p class="muted tiny">Gestione competizioni, giornate, partite e risultati.</p>
+<nav class="tabs"><button class="active" data-tab="pred">⚽ Pronostici</button><button data-tab="scorers">🥅 Marcatori</button><button data-tab="rank">🏆 Classifica</button><button data-tab="h2h">⚔️ Scontri diretti</button><button data-tab="admin" id="adminTab" class="hidden">Amministrazione</button></nav>
+<section id="tab-pred" class="card"><div class="hero"><h2>⚽ Pronostici</h2><button class="secondary" id="refresh">Aggiorna</button></div><label for="dayselect">Seleziona giornata</label><select id="dayselect"></select><div id="dayhint" class="notice hidden"></div><div id="matches" class="empty">Caricamento…</div></section>
+<section id="tab-rank" class="card hidden"><h2>🏆 Classifica generale</h2><div id="ranking" class="empty">Caricamento…</div></section>
+<section id="tab-h2h" class="card hidden"><h2>⚔️ Classifica scontri diretti</h2><p class="tiny muted">Punteggi storici e confronti delle giornate future. I risultati degli scontri diretti sono separati dalla classifica generale.</p><div id="h2h-ranking" class="empty">Caricamento…</div></section>
+<section id="tab-scorers" class="card hidden"><h2>🥅 Marcatori</h2><p class="muted tiny">Il marcatore si sblocca insieme ai pronostici della giornata attiva. Le giornate future restano bloccate. Puoi correggere la scelta fino alla scadenza.</p><div id="scorerform"></div><div id="scorerlist"></div></section>
+<section id="tab-admin" class="card hidden"><h2>🛠️ Pannello amministratore</h2><p class="muted tiny">Gestione competizioni, giornate, partite e risultati.</p>
 <div class="card"><h3>Calendari UEFA</h3>
 <p class="muted tiny">Importa/aggiorna i calendari Champions League, Europa League e Conference League.</p>
 <button id="syncUEFA" class="secondary">Importa / aggiorna calendari UEFA</button>
