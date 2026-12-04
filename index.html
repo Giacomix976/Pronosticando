@@ -140,6 +140,18 @@ button:active{transform:scale(.97);}
 #stadiumSoundToggle.enabled{border-color:#baff38;color:#baff38}
 @media(prefers-reduced-motion:reduce){#introSoundBtn{display:none!important}}
 
+
+/* Calciatore photo preview */
+.scorer-photo-preview{display:flex;align-items:center;gap:12px;margin:10px 0 14px;padding:10px 12px;border:1px solid rgba(186,255,56,.22);border-radius:14px;background:linear-gradient(120deg,rgba(26,43,29,.92),rgba(12,20,14,.96));min-height:74px}
+.scorer-photo-preview.hidden{display:none}
+.scorer-photo-preview img,.scorer-photo-avatar{width:58px;height:58px;flex:0 0 58px;border-radius:12px;object-fit:cover;background:#263a29;border:1px solid rgba(186,255,56,.28)}
+.scorer-photo-avatar{display:grid;place-items:center;color:#d7ff9a;font-size:21px;font-weight:900}
+.scorer-photo-name{font-weight:850;color:#f1f7ed}
+.scorer-photo-caption{font-size:11px;color:#a8b8a7;margin-top:3px}
+.scorer-saved-choice{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.scorer-saved-choice .scorer-photo-preview{flex:0 0 auto;margin:8px 0}
+.scorer-saved-choice p{margin:8px 0}
+
 </style>
 </head>
 <body>
@@ -364,10 +376,45 @@ const SCORER_ROSTER = {
 function normalizeScorerName(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
 const SCORER_ROLE_KEYS={forward:'Attaccante',midfielder:'Centrocampista',defender:'Difensore',goalkeeper:'Portiere'};
 function findScorerRole(name){const key=normalizeScorerName(name);for(const [n,r] of Object.entries(SCORER_ROSTER))if(normalizeScorerName(n)===key)return r;return null}
+
+const scorerPhotoCache = new Map();
+let scorerPhotoRequest = 0;
+async function loadScorerPhoto(name,containerId){
+ const box=$(containerId); if(!box)return;
+ const clean=String(name||'').trim();
+ if(!clean){box.classList.add('hidden');box.innerHTML='';return;}
+ box.classList.remove('hidden');
+ const initials=clean.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
+ const cached=scorerPhotoCache.get(normalizeScorerName(clean));
+ const avatar=(url)=>url
+  ?`<img src="${esc(url)}" alt="Foto di ${esc(clean)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=&quot;scorer-photo-avatar&quot;>${esc(initials)}</div>'">`
+  :`<div class="scorer-photo-avatar">${esc(initials||'⚽')}</div>`;
+ if(cached!==undefined){
+  box.innerHTML=avatar(cached)+`<div><div class="scorer-photo-name">${esc(clean)}</div><div class="scorer-photo-caption">${cached?'Calciatore selezionato':'Foto non disponibile · immagine identificativa'}</div></div>`;
+  return;
+ }
+ box.innerHTML=avatar(null)+`<div><div class="scorer-photo-name">${esc(clean)}</div><div class="scorer-photo-caption">Ricerca foto del calciatore…</div></div>`;
+ const requestId=++scorerPhotoRequest;
+ try{
+  const url='https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent('"'+clean+'" footballer')+'&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=240&format=json&origin=*';
+  const response=await fetch(url,{headers:{'Accept':'application/json'}});
+  if(!response.ok)throw new Error('Photo lookup failed');
+  const data=await response.json();
+  const pages=Object.values(data.query?.pages||{});
+  const photo=pages[0]?.thumbnail?.source||null;
+  scorerPhotoCache.set(normalizeScorerName(clean),photo);
+  if(!$(containerId)||requestId!==scorerPhotoRequest)return;
+  box.innerHTML=avatar(photo)+`<div><div class="scorer-photo-name">${esc(clean)}</div><div class="scorer-photo-caption">${photo?'Foto del calciatore':'Foto non disponibile · immagine identificativa'}</div></div>`;
+ }catch(e){
+  scorerPhotoCache.set(normalizeScorerName(clean),null);
+  if(requestId===scorerPhotoRequest&&$(containerId))
+   box.innerHTML=avatar(null)+`<div><div class="scorer-photo-name">${esc(clean)}</div><div class="scorer-photo-caption">Foto non disponibile · immagine identificativa</div></div>`;
+ }
+}
 function setupScorerAutocomplete(){const input=$('sn'),role=$('sr'),hint=$('scorer-role-hint'),list=$('scorer-roster');if(!input||!role)return;
  if(list)list.innerHTML=Object.keys(SCORER_ROSTER).sort((a,b)=>a.localeCompare(b,'it')).map(n=>`<option value="${esc(n)}"></option>`).join('');
  const apply=()=>{const found=findScorerRole(input.value);if(found){role.value=found;if(hint)hint.textContent='✓ Ruolo riconosciuto automaticamente: '+SCORER_ROLE_KEYS[found]+'.';}else if(input.value.trim()){if(hint)hint.textContent='Giocatore non presente nell’archivio: seleziona manualmente il ruolo.';}else if(hint)hint.textContent='Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.'};
- input.addEventListener('input',apply);input.addEventListener('change',apply);input.addEventListener('blur',apply);apply();
+ input.addEventListener('input',()=>{apply();loadScorerPhoto(input.value,'scorerPhotoPreview')});input.addEventListener('change',()=>{apply();loadScorerPhoto(input.value,'scorerPhotoPreview')});input.addEventListener('blur',()=>{apply();loadScorerPhoto(input.value,'scorerPhotoPreview')});apply();if(input.value.trim())loadScorerPhoto(input.value,'scorerPhotoPreview');
 }
 async function loadScorers(){
  let r=await sb.from('scorer_predictions').select('*').eq('player_id',player.id);
@@ -390,14 +437,14 @@ async function loadScorers(){
    $('scorerform').innerHTML=`<p class="notice error">Sono presenti più marcatori per ${esc(dayDisplayName(day))}. Contatta un amministratore per correggere i dati.</p>`;
  } else if(existing.length===1){
    const x=existing[0];
-   $('scorerform').innerHTML=`<div class="match"><b>${esc(dayDisplayName(day))}</b><p>La tua scelta: <strong>${esc(x.scorer_name)}</strong> · ${esc(scorerRoleLabel(x.scorer_role))} ${x.is_own_goal?'· Autogol':''}</p>
-   ${open?`<label>Modifica il marcatore di questa giornata</label><input id="sn" value="${esc(x.scorer_name)}" placeholder="Nome e cognome" list="scorer-roster"><datalist id="scorer-roster"></datalist><p id="scorer-role-hint" class="tiny muted">Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.</p>
+   $('scorerform').innerHTML=`<div class="match"><b>${esc(dayDisplayName(day))}</b><div class="scorer-saved-choice"><div id="scorerSavedPhoto" class="scorer-photo-preview"></div><p>La tua scelta: <strong>${esc(x.scorer_name)}</strong> · ${esc(scorerRoleLabel(x.scorer_role))} ${x.is_own_goal?'· Autogol':''}</p></div>
+   ${open?`<label>Modifica il marcatore di questa giornata</label><input id="sn" value="${esc(x.scorer_name)}" placeholder="Nome e cognome" list="scorer-roster"><datalist id="scorer-roster"></datalist><p id="scorer-role-hint" class="tiny muted">Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.</p><div id="scorerPhotoPreview" class="scorer-photo-preview hidden"></div>
    <div class="row"><select id="sr"><option value="forward" ${x.scorer_role==='forward'?'selected':''}>Attaccante</option><option value="midfielder" ${x.scorer_role==='midfielder'?'selected':''}>Centrocampista</option><option value="defender" ${x.scorer_role==='defender'?'selected':''}>Difensore</option><option value="goalkeeper" ${x.scorer_role==='goalkeeper'?'selected':''}>Portiere</option></select><label><input type="checkbox" id="og" style="width:auto" ${x.is_own_goal?'checked':''}> Autogol</label></div>
    <button id="saveOneScorer">Aggiorna marcatore</button>`:'<p class="tiny muted">Scelta bloccata: la giornata non è più aperta.</p>'}</div>`;
-   if(open){setupScorerAutocomplete();$('saveOneScorer').onclick=()=>saveScorer(x.match_id,x.id,day.id);}
+   if(open){setupScorerAutocomplete();$('saveOneScorer').onclick=()=>saveScorer(x.match_id,x.id,day.id);}else{loadScorerPhoto(x.scorer_name,'scorerSavedPhoto');}
  } else if(open){
    $('scorerform').innerHTML=`<div class="match"><b>${esc(dayDisplayName(day))}</b><p class="tiny muted">Il marcatore si sblocca insieme ai pronostici di questa giornata. Le altre giornate restano bloccate.</p>
-   <label>Nome e cognome del marcatore</label><input id="sn" placeholder="Es. Lautaro Martínez" list="scorer-roster"><datalist id="scorer-roster"></datalist><p id="scorer-role-hint" class="tiny muted">Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.</p>
+   <label>Nome e cognome del marcatore</label><input id="sn" placeholder="Es. Lautaro Martínez" list="scorer-roster"><datalist id="scorer-roster"></datalist><p id="scorer-role-hint" class="tiny muted">Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.</p><div id="scorerPhotoPreview" class="scorer-photo-preview hidden"></div>
    <div class="row"><select id="sr"><option value="forward">Attaccante</option><option value="midfielder">Centrocampista</option><option value="defender">Difensore</option><option value="goalkeeper">Portiere</option></select><label><input type="checkbox" id="og" style="width:auto"> Autogol</label></div>
    <button id="saveOneScorer">Salva marcatore</button></div>`;
    setupScorerAutocomplete();$('saveOneScorer').onclick=()=>saveScorer(firstMatch.id,null,day.id);
