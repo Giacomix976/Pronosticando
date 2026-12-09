@@ -152,6 +152,22 @@ button:active{transform:scale(.97);}
 .scorer-saved-choice .scorer-photo-preview{flex:0 0 auto;margin:8px 0}
 .scorer-saved-choice p{margin:8px 0}
 
+
+.admin-day-savebar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:14px 0 18px;padding:14px 16px;border:1px solid rgba(186,255,56,.28);border-radius:14px;background:linear-gradient(110deg,rgba(33,67,38,.62),rgba(14,24,16,.92))}
+.admin-day-savebar p{margin:4px 0 0}
+.admin-day-savebar button{white-space:nowrap}
+@media(max-width:560px){.admin-day-savebar{align-items:stretch}.admin-day-savebar button{width:100%}}
+
+
+.scorer-day-group{margin:10px 0;border:1px solid rgba(151,190,145,.24);border-radius:13px;overflow:hidden;background:rgba(9,17,11,.52)}
+.scorer-day-group>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 15px;cursor:pointer;list-style:none;background:linear-gradient(100deg,#1b2b1e,#111c14);font-weight:800}
+.scorer-day-group>summary::-webkit-details-marker{display:none}
+.scorer-day-group>summary:after{content:"＋";color:#baff38;margin-left:auto}
+.scorer-day-group[open]>summary:after{content:"−"}
+.scorer-day-group>summary b{font-size:11px;color:#c5f77a;white-space:nowrap}
+.scorer-day-content{padding:5px 12px 10px}
+.scorer-admin-row{border-bottom:1px solid rgba(151,190,145,.12);padding:12px 2px}
+
 </style>
 </head>
 <body>
@@ -509,41 +525,140 @@ async function loadAdminDayReview(){
   const matchesHtml=g.matches.map(m=>{
    const tags=[m.is_bonus?'★ BONUS':null,m.is_jolly?'★ JOLLY':null,m.match_type==='final'?'FINALE':null].filter(Boolean).join(' · ');
    const playerCards=(m.players||[]).map(p=>`<div class="predictionitem ${p.submitted?'':'missing'}"><span>${esc(p.player_name)}</span>${p.submitted?`<span class="predscore">${p.predicted_home} - ${p.predicted_away}</span><span class="tiny muted">Pronostico inserito</span>`:'<span class="predscore">—</span><span class="tiny muted">Non ha pronosticato</span>'}</div>`).join('');
-   return `<div class="match"><div class="adminmatchtitle"><strong>${esc(m.home_team)} - ${esc(m.away_team)}</strong><span class="pill">${tags?esc(tags)+' · ':''}${m.is_finished?'RISULTATO INSERITO':'DA VERIFICARE'}</span></div><p class="tiny muted">${m.kickoff_at?new Date(m.kickoff_at).toLocaleString('it-IT'):''} · ${ (m.players||[]).filter(p=>p.submitted).length}/${(m.players||[]).length} pronostici ricevuti</p><div class="resultline"><input type="number" min="0" id="admin-rh-${m.match_id}" placeholder="Casa" value="${m.result_home??''}"><b>:</b><input type="number" min="0" id="admin-ra-${m.match_id}" placeholder="Ospite" value="${m.result_away??''}"><button class="secondary" data-admin-result="${m.match_id}">Salva risultato</button></div><div class="predictiongrid">${playerCards}</div></div>`;
+   return `<div class="match"><div class="adminmatchtitle"><strong>${esc(m.home_team)} - ${esc(m.away_team)}</strong><span class="pill">${tags?esc(tags)+' · ':''}${m.is_finished?'RISULTATO INSERITO':'DA VERIFICARE'}</span></div><p class="tiny muted">${m.kickoff_at?new Date(m.kickoff_at).toLocaleString('it-IT'):''} · ${ (m.players||[]).filter(p=>p.submitted).length}/${(m.players||[]).length} pronostici ricevuti</p><div class="resultline"><input type="number" min="0" id="admin-rh-${m.match_id}" placeholder="Casa" value="${m.result_home??''}"><b>:</b><input type="number" min="0" id="admin-ra-${m.match_id}" placeholder="Ospite" value="${m.result_away??''}"></div><div class="predictiongrid">${playerCards}</div></div>`;
   }).join('');
-  return `<details class="dayfolder" ${idx===0?'open':''}><summary><span class="admin-day-heading">${competitionMark(g.competition)}<span>${esc(g.label)}</span></span><br><span class="daystats">${total} partite · ${pending} da verificare · ${submitted}/${expected} pronostici</span></span></summary><div class="daycontent"><h4>Avanzamento giocatori</h4><div class="progressgrid">${progress}</div><h4>Partite della giornata</h4>${matchesHtml}</div></details>`;
+  return `<details class="dayfolder" data-admin-day="${dayId}" ${idx===0?'open':''}><summary><span class="admin-day-heading">${competitionMark(g.competition)}<span>${esc(g.label)}</span></span><br><span class="daystats">${total} partite · ${pending} da verificare · ${submitted}/${expected} pronostici</span></span></summary><div class="daycontent"><h4>Avanzamento giocatori</h4><div class="progressgrid">${progress}</div><div class="admin-day-savebar"><div><strong>Risultati della giornata</strong><p class="tiny muted">Inserisci i punteggi di tutte le partite e salvali insieme.</p></div><button class="primary" data-save-day-results="${dayId}">💾 Salva tutti i risultati</button></div><h4>Partite della giornata</h4>${matchesHtml}</div></details>`;
  }).join('');
- document.querySelectorAll('[data-admin-result]').forEach(b=>b.onclick=async()=>{
-  const id=b.dataset.adminResult,h=$('admin-rh-'+id).value,a=$('admin-ra-'+id).value;
-  if(h===''||a==='')return msg('Inserisci entrambi i gol.',true);
-  b.disabled=true;
-  const {error:updateError}=await sb.from('matches').update({result_home:Number(h),result_away:Number(a),is_finished:true}).eq('id',id);
-  if(updateError){b.disabled=false;return msg(updateError.message,true)}
+
+ document.querySelectorAll('[data-save-day-results]').forEach(button=>button.onclick=async()=>{
+  const dayId=button.dataset.saveDayResults;
+  const dayDetails=host.querySelector(`[data-admin-day="${dayId}"]`);
+  if(!dayDetails)return;
+  const openDay=dayId;
+  const dayMatches=rows.filter(m=>m.matchday_id===dayId);
+  const updates=[];
+  for(const match of dayMatches){
+   const homeInput=$('admin-rh-'+match.match_id),awayInput=$('admin-ra-'+match.match_id);
+   const home=homeInput?.value.trim()??'',away=awayInput?.value.trim()??'';
+   if(home===''||away===''){
+    msg(`Completa il risultato di ${match.home_team} - ${match.away_team} prima di salvare la giornata.`,true);
+    (homeInput||awayInput)?.focus();
+    return;
+   }
+   const rh=Number(home),ra=Number(away);
+   if(!Number.isInteger(rh)||!Number.isInteger(ra)||rh<0||ra<0){
+    msg(`Risultato non valido per ${match.home_team} - ${match.away_team}.`,true);
+    (homeInput||awayInput)?.focus();
+    return;
+   }
+   updates.push({id:match.match_id,result_home:rh,result_away:ra});
+  }
+  if(!updates.length)return msg('Nessuna partita da aggiornare.',true);
+  button.disabled=true;button.textContent='Salvataggio giornata…';
+  for(const result of updates){
+   const {error:updateError}=await sb.from('matches').update({
+    result_home:result.result_home,result_away:result.result_away,is_finished:true
+   }).eq('id',result.id);
+   if(updateError){
+    button.disabled=false;button.textContent='💾 Salva tutti i risultati';
+    msg('Errore durante il salvataggio: '+updateError.message+'. I risultati già salvati restano registrati; puoi riprovare.',true);
+    await loadAdminDayReview();
+    const restored=host.querySelector(`[data-admin-day="${openDay}"]`);
+    if(restored)restored.open=true;
+    return;
+   }
+  }
   const calc=await sb.rpc('recalculate_pronosticando_scores');
-  if(calc.error){b.disabled=false;msg('Risultato salvato, ma errore nel ricalcolo: '+calc.error.message,true);await loadAdminDayReview();return}
-  msg('Risultato salvato e punteggi ricalcolati.');
+  if(calc.error){
+   button.disabled=false;button.textContent='💾 Salva tutti i risultati';
+   msg('Risultati salvati, ma il ricalcolo non è riuscito: '+calc.error.message,true);
+  }else{
+   msg(`Giornata salvata: ${updates.length} risultati registrati e classifica ricalcolata.`);
+  }
   await Promise.all([loadMatches(),loadRanking(),loadScorerAdmin()]);
   await loadAdminDayReview();
+  const restored=host.querySelector(`[data-admin-day="${openDay}"]`);
+  if(restored)restored.open=true;
  });
 }
 async function loadScorerAdmin(){
- const [sr,pr]=await Promise.all([sb.from('scorer_predictions').select('*').order('created_at',{ascending:false}),sb.from('players').select('id,display_name')]);
+ const [sr,pr]=await Promise.all([
+  sb.from('scorer_predictions').select('*').order('created_at',{ascending:false}),
+  sb.from('players').select('id,display_name')
+ ]);
  if(sr.error||pr.error){$('scoreradmin').textContent=sr.error?.message||pr.error?.message;return}
  const pmap=Object.fromEntries((pr.data||[]).map(p=>[p.id,p.display_name]));
  const mmap=Object.fromEntries(matches.map(m=>[m.id,m]));
+ const dmap=Object.fromEntries(days.map(d=>[d.id,d]));
  const rows=sr.data||[];
  const pending=rows.filter(x=>x.is_correct===null);
  const verified=rows.filter(x=>x.is_correct!==null);
- const rowHtml=x=>{const m=mmap[x.match_id];return `<div class="listrow" style="gap:10px;align-items:center;flex-wrap:wrap"><span><b>${esc(pmap[x.player_id]||'Giocatore')}</b> · ${esc(x.scorer_name)} (${esc(scorerRoleLabel(x.scorer_role))})<br><span class="tiny muted">${esc(m?m.home_team+' - '+m.away_team:'Partita')} ${x.is_own_goal?'· Autogol':''}</span></span><span><button class="secondary" data-scorer-correct="${x.id}" data-value="true">Corretto</button> <button class="secondary" data-scorer-correct="${x.id}" data-value="false">Errato</button></span></div>`};
- const historyHtml=x=>{const m=mmap[x.match_id];return `<div class="listrow" style="gap:10px;align-items:center;flex-wrap:wrap"><span><b>${esc(pmap[x.player_id]||'Giocatore')}</b> · ${esc(x.scorer_name)} (${esc(scorerRoleLabel(x.scorer_role))})<br><span class="tiny muted">${esc(m?m.home_team+' - '+m.away_team:'Partita')} ${x.is_own_goal?'· Autogol':''}</span></span><b>${x.is_correct===true?'CORRETTO':'ERRATO'}</b></div>`};
- $('scoreradmin').innerHTML=`<h4>Da verificare (${pending.length})</h4>${pending.length?pending.map(rowHtml).join(''):'<p class="muted">Nessun marcatore in sospeso. Tutti verificati! 🎉</p>'}<details style="margin-top:14px"><summary>Storico marcatori verificati (${verified.length})</summary><div style="margin-top:8px">${verified.length?verified.map(historyHtml).join(''):'<p class="muted">Lo storico è vuoto.</p>'}</div></details>`;
+
+ const groupRows=(items)=>{
+  const groups=new Map();
+  items.forEach(x=>{
+   const m=mmap[x.match_id],d=m?dmap[m.matchday_id]:null;
+   const key=d?.id||'unknown';
+   if(!groups.has(key))groups.set(key,{day:d,items:[]});
+   groups.get(key).items.push(x);
+  });
+  return [...groups.values()].sort((a,b)=>{
+   const ta=a.day?dayStart(a.day.id):Number.MAX_SAFE_INTEGER;
+   const tb=b.day?dayStart(b.day.id):Number.MAX_SAFE_INTEGER;
+   return ta-tb;
+  });
+ };
+ const groupTitle=g=>{
+  if(!g.day)return '⚠️ Giornata non identificata';
+  return `${esc(competitionSelectMark(competitionName(g.day)))} ${esc(competitionName(g.day))} · ${esc(g.day.label)}`;
+ };
+ const rowHtml=x=>{
+  const m=mmap[x.match_id];
+  return `<div class="listrow scorer-admin-row" style="gap:10px;align-items:center;flex-wrap:wrap">
+   <span><b>${esc(pmap[x.player_id]||'Giocatore')}</b> · ${esc(x.scorer_name)} (${esc(scorerRoleLabel(x.scorer_role))})<br>
+   <span class="tiny muted">${esc(m?m.home_team+' - '+m.away_team:'Partita')} ${x.is_own_goal?'· Autogol':''}</span></span>
+   <span><button class="secondary" data-scorer-correct="${x.id}" data-value="true">Corretto</button> <button class="secondary" data-scorer-correct="${x.id}" data-value="false">Errato</button></span>
+  </div>`;
+ };
+ const historyHtml=x=>{
+  const m=mmap[x.match_id];
+  return `<div class="listrow scorer-admin-row" style="gap:10px;align-items:center;flex-wrap:wrap">
+   <span><b>${esc(pmap[x.player_id]||'Giocatore')}</b> · ${esc(x.scorer_name)} (${esc(scorerRoleLabel(x.scorer_role))})<br>
+   <span class="tiny muted">${esc(m?m.home_team+' - '+m.away_team:'Partita')} ${x.is_own_goal?'· Autogol':''}</span></span>
+   <span><b>${x.is_correct===true?'CORRETTO':'ERRATO'}</b><br><button class="secondary" data-scorer-reopen="${x.id}" style="margin-top:6px">↩ Rimetti da verificare</button></span>
+  </div>`;
+ };
+ const pendingGroups=groupRows(pending),verifiedGroups=groupRows(verified);
+ const pendingHtml=pendingGroups.map((g,i)=>`<details class="scorer-day-group" ${i===0?'open':''}>
+  <summary><span>${groupTitle(g)}</span><b>${g.items.length} da verificare</b></summary>
+  <div class="scorer-day-content">${g.items.map(rowHtml).join('')}</div>
+ </details>`).join('');
+ const verifiedHtml=verifiedGroups.map(g=>`<details class="scorer-day-group">
+  <summary><span>${groupTitle(g)}</span><b>${g.items.length} verificati</b></summary>
+  <div class="scorer-day-content">${g.items.map(historyHtml).join('')}</div>
+ </details>`).join('');
+ $('scoreradmin').innerHTML=`<h4>Da verificare (${pending.length})</h4>
+  ${pending.length?pendingHtml:'<p class="muted">Nessun marcatore in sospeso. Tutti verificati! 🎉</p>'}
+  <details style="margin-top:14px"><summary>Storico marcatori verificati (${verified.length})</summary>
+   <div style="margin-top:10px">${verified.length?verifiedHtml:'<p class="muted">Lo storico è vuoto.</p>'}</div>
+  </details>`;
  document.querySelectorAll('[data-scorer-correct]').forEach(b=>b.onclick=async()=>{
   b.disabled=true;
   const {error}=await sb.from('scorer_predictions').update({is_correct:b.dataset.value==='true'}).eq('id',b.dataset.scorerCorrect);
   if(error){b.disabled=false;return msg('Errore aggiornamento marcatore: '+error.message,true)}
   const calc=await sb.rpc('recalculate_pronosticando_scores');
   if(calc.error){b.disabled=false;return msg('Esito salvato, ma ricalcolo non riuscito: '+calc.error.message,true)}
-  msg('Marcatore verificato: rimosso dalle verifiche in sospeso e classifica aggiornata.');
+  msg('Marcatore verificato: classifica aggiornata.');
+  await Promise.all([loadScorerAdmin(),loadRanking()]);
+ });
+ document.querySelectorAll('[data-scorer-reopen]').forEach(b=>b.onclick=async()=>{
+  if(!confirm('Vuoi riaprire questo marcatore e verificarlo nuovamente?'))return;
+  b.disabled=true;
+  const {error}=await sb.from('scorer_predictions').update({is_correct:null}).eq('id',b.dataset.scorerReopen);
+  if(error){b.disabled=false;return msg('Errore nella riapertura del marcatore: '+error.message,true)}
+  const calc=await sb.rpc('recalculate_pronosticando_scores');
+  if(calc.error){b.disabled=false;return msg('Marcatore riaperto, ma ricalcolo non riuscito: '+calc.error.message,true)}
+  msg('Marcatore rimesso tra quelli da verificare.');
   await Promise.all([loadScorerAdmin(),loadRanking()]);
  });
 }
