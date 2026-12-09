@@ -438,10 +438,9 @@ async function loadScorerPhoto(name,containerId){
    box.innerHTML=avatar(null)+`<div><div class="scorer-photo-name">${esc(clean)}</div><div class="scorer-photo-caption">Foto non disponibile · immagine identificativa</div></div>`;
  }
 }
-function setupScorerAutocomplete(){const input=$('sn'),role=$('sr'),hint=$('scorer-role-hint'),list=$('scorer-roster');if(!input||!role)return;
+function setupScorerAutocomplete(){const input=$('sn'),list=$('scorer-roster');if(!input)return;
  if(list)list.innerHTML=Object.keys(SCORER_ROSTER).sort((a,b)=>a.localeCompare(b,'it')).map(n=>`<option value="${esc(n)}"></option>`).join('');
- const apply=()=>{const found=findScorerRole(input.value);if(found){role.value=found;if(hint)hint.textContent='✓ Ruolo riconosciuto automaticamente: '+SCORER_ROLE_KEYS[found]+'.';}else if(input.value.trim()){if(hint)hint.textContent='Giocatore non presente nell’archivio: seleziona manualmente il ruolo.';}else if(hint)hint.textContent='Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.'};
- input.addEventListener('input',()=>{apply();loadScorerPhoto(input.value,'scorerPhotoPreview')});input.addEventListener('change',()=>{apply();loadScorerPhoto(input.value,'scorerPhotoPreview')});input.addEventListener('blur',()=>{apply();loadScorerPhoto(input.value,'scorerPhotoPreview')});apply();if(input.value.trim())loadScorerPhoto(input.value,'scorerPhotoPreview');
+ input.addEventListener('input',()=>loadScorerPhoto(input.value,'scorerPhotoPreview'));input.addEventListener('change',()=>loadScorerPhoto(input.value,'scorerPhotoPreview'));input.addEventListener('blur',()=>loadScorerPhoto(input.value,'scorerPhotoPreview'));if(input.value.trim())loadScorerPhoto(input.value,'scorerPhotoPreview');
 }
 async function loadScorers(){
  let r=await sb.from('scorer_predictions').select('*').eq('player_id',player.id);
@@ -466,14 +465,14 @@ async function loadScorers(){
  } else if(existing.length===1){
    const x=existing[0];
    $('scorerform').innerHTML=`<div class="match"><b>${esc(dayDisplayName(day))}</b><div class="scorer-saved-choice"><div id="scorerSavedPhoto" class="scorer-photo-preview"></div><p>La tua scelta: <strong>${esc(x.scorer_name)}</strong> · ${esc(scorerRoleLabel(x.scorer_role))} ${x.is_own_goal?'· Autogol':''}</p></div>
-   ${open?`<label>Modifica il marcatore di questa giornata</label><input id="sn" value="${esc(x.scorer_name)}" placeholder="Nome e cognome" list="scorer-roster"><datalist id="scorer-roster"></datalist><p id="scorer-role-hint" class="tiny muted">Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.</p><div id="scorerPhotoPreview" class="scorer-photo-preview hidden"></div>
-   <div class="row"><select id="sr"><option value="forward" ${x.scorer_role==='forward'?'selected':''}>Attaccante</option><option value="midfielder" ${x.scorer_role==='midfielder'?'selected':''}>Centrocampista</option><option value="defender" ${x.scorer_role==='defender'?'selected':''}>Difensore</option><option value="goalkeeper" ${x.scorer_role==='goalkeeper'?'selected':''}>Portiere</option></select><label><input type="checkbox" id="og" style="width:auto" ${x.is_own_goal?'checked':''}> Autogol</label></div>
+   ${open?`<label>Modifica il marcatore di questa giornata</label><input id="sn" value="${esc(x.scorer_name)}" placeholder="Nome e cognome" list="scorer-roster"><datalist id="scorer-roster"></datalist><p class="tiny muted">Il ruolo verrà assegnato dagli amministratori dopo la tua scelta.</p><div id="scorerPhotoPreview" class="scorer-photo-preview hidden"></div>
+   <div class="row"><label><input type="checkbox" id="og" style="width:auto" ${x.is_own_goal?'checked':''}> Autogol</label></div>
    <button id="saveOneScorer">Aggiorna marcatore</button>`:'<p class="tiny muted">Scelta bloccata: la giornata non è più aperta.</p>'}</div>`;
    if(open){setupScorerAutocomplete();$('saveOneScorer').onclick=()=>saveScorer(x.match_id,x.id,day.id);}else{loadScorerPhoto(x.scorer_name,'scorerSavedPhoto');}
  } else if(open){
    $('scorerform').innerHTML=`<div class="match"><b>${esc(dayDisplayName(day))}</b><p class="tiny muted">Puoi scegliere o modificare il marcatore fino al calcio d’inizio della prima partita della giornata.</p>
-   <label>Nome e cognome del marcatore</label><input id="sn" placeholder="Es. Lautaro Martínez" list="scorer-roster"><datalist id="scorer-roster"></datalist><p id="scorer-role-hint" class="tiny muted">Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.</p><div id="scorerPhotoPreview" class="scorer-photo-preview hidden"></div>
-   <div class="row"><select id="sr"><option value="forward">Attaccante</option><option value="midfielder">Centrocampista</option><option value="defender">Difensore</option><option value="goalkeeper">Portiere</option></select><label><input type="checkbox" id="og" style="width:auto"> Autogol</label></div>
+   <label>Nome e cognome del marcatore</label><input id="sn" placeholder="Es. Lautaro Martínez" list="scorer-roster"><datalist id="scorer-roster"></datalist><p class="tiny muted">Il ruolo verrà assegnato dagli amministratori dopo la tua scelta.</p><div id="scorerPhotoPreview" class="scorer-photo-preview hidden"></div>
+   <div class="row"><label><input type="checkbox" id="og" style="width:auto"> Autogol</label></div>
    <button id="saveOneScorer">Salva marcatore</button></div>`;
    setupScorerAutocomplete();$('saveOneScorer').onclick=()=>saveScorer(firstMatch.id,null,day.id);
  } else {
@@ -493,7 +492,7 @@ async function saveScorer(id,existingId,dayId){
    return msg('Scelta del marcatore chiusa: la prima partita della giornata è già iniziata.',true);
  let name=$('sn').value.trim();
  if(!name)return msg('Inserisci il nome del marcatore.',true);
- let inferredRole=findScorerRole(name);let payload={match_id:id,player_id:player.id,scorer_name:name,scorer_role:inferredRole||$('sr').value,is_own_goal:$('og').checked};
+ let payload={match_id:id,player_id:player.id,scorer_name:name,scorer_role:null,is_own_goal:$('og').checked,is_correct:null};
  let result=existingId
    ?await sb.from('scorer_predictions').update(payload).eq('id',existingId)
    :await sb.from('scorer_predictions').insert(payload);
@@ -615,8 +614,9 @@ async function loadScorerAdmin(){
  const rowHtml=x=>{
   const m=mmap[x.match_id];
   return `<div class="listrow scorer-admin-row" style="gap:10px;align-items:center;flex-wrap:wrap">
-   <span><b>${esc(pmap[x.player_id]||'Giocatore')}</b> · ${esc(x.scorer_name)} (${esc(scorerRoleLabel(x.scorer_role))})<br>
+   <span style="flex:1;min-width:190px"><b>${esc(pmap[x.player_id]||'Giocatore')}</b> · ${esc(x.scorer_name)}<br>
    <span class="tiny muted">${esc(m?m.home_team+' - '+m.away_team:'Partita')} ${x.is_own_goal?'· Autogol':''}</span></span>
+   <span style="min-width:150px"><label class="tiny">Ruolo assegnato da admin</label><select data-scorer-role="${x.id}"><option value="">Seleziona ruolo…</option><option value="forward" ${x.scorer_role==='forward'?'selected':''}>Attaccante</option><option value="midfielder" ${x.scorer_role==='midfielder'?'selected':''}>Centrocampista</option><option value="defender" ${x.scorer_role==='defender'?'selected':''}>Difensore</option><option value="goalkeeper" ${x.scorer_role==='goalkeeper'?'selected':''}>Portiere</option></select></span>
    <span><button class="secondary" data-scorer-correct="${x.id}" data-value="true">Corretto</button> <button class="secondary" data-scorer-correct="${x.id}" data-value="false">Errato</button></span>
   </div>`;
  };
@@ -644,7 +644,10 @@ async function loadScorerAdmin(){
   </details>`;
  document.querySelectorAll('[data-scorer-correct]').forEach(b=>b.onclick=async()=>{
   b.disabled=true;
-  const {error}=await sb.from('scorer_predictions').update({is_correct:b.dataset.value==='true'}).eq('id',b.dataset.scorerCorrect);
+  const roleSelect=document.querySelector(`[data-scorer-role="${b.dataset.scorerCorrect}"]`);
+  const chosenRole=roleSelect?.value;
+  if(!chosenRole){b.disabled=false;return msg('Seleziona prima il ruolo del marcatore.',true)}
+  const {error}=await sb.from('scorer_predictions').update({scorer_role:chosenRole,is_correct:b.dataset.value==='true'}).eq('id',b.dataset.scorerCorrect);
   if(error){b.disabled=false;return msg('Errore aggiornamento marcatore: '+error.message,true)}
   const calc=await sb.rpc('recalculate_pronosticando_scores');
   if(calc.error){b.disabled=false;return msg('Esito salvato, ma ricalcolo non riuscito: '+calc.error.message,true)}
