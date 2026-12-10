@@ -182,7 +182,7 @@ button:active{transform:scale(.97);}
 <section id="app" class="hidden">
 <div class="card hero"><div style="display:flex;align-items:center;gap:12px;min-width:0">
  <img id="myProfilePhoto" alt="Foto profilo" style="width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid #c7ff45;display:none">
- <div><h2 id="welcome">Ciao!</h2><label class="tiny muted" for="profilePhotoInput" style="cursor:pointer">📷 Aggiungi / cambia foto profilo</label><input id="profilePhotoInput" type="file" accept="image/*" style="display:none"></div>
+ <div><h2 id="welcome">Ciao!</h2><div id="assignedTeams" class="tiny muted" style="margin:3px 0 7px">Le tue squadre: —</div><label class="tiny muted" for="profilePhotoInput" style="cursor:pointer">📷 Aggiungi / cambia foto profilo</label><input id="profilePhotoInput" type="file" accept="image/*" style="display:none"></div>
  </div><button id="logout" class="secondary">Esci</button></div>
 <div id="myPositionCard" class="my-position-card">
  <div class="my-position-top"><span class="my-position-kicker">🏆 LA TUA CLASSIFICA</span><span class="my-position-live">AGGIORNATA</span></div>
@@ -190,10 +190,44 @@ button:active{transform:scale(.97);}
  <div id="myPositionMessage" class="my-position-message">Caricamento classifica…</div>
  <div id="myDayResult" class="tiny muted" style="margin-top:7px;text-align:right">Ultima giornata: —</div>
 </div>
-<nav class="tabs"><button class="active" data-tab="pred">⚽ Pronostici</button><button data-tab="scorers">🥅 Marcatori</button><button data-tab="rank">🏆 Classifica</button><button data-tab="h2h">⚔️ Scontri diretti</button><button data-tab="admin" id="adminTab" class="hidden">Amministrazione</button></nav>
+<nav class="tabs"><button class="active" data-tab="pred">⚽ Pronostici</button><button data-tab="scorers">🥅 Marcatori</button><button data-tab="rank">🏆 Classifica</button><button data-tab="h2h">⚔️ Scontri diretti</button><button data-tab="rules">📖 Regolamento</button><button data-tab="admin" id="adminTab" class="hidden">Amministrazione</button></nav>
 <section id="tab-pred" class="card"><div class="hero"><h2>⚽ Pronostici</h2><button class="secondary" id="refresh">Aggiorna</button></div><label for="dayselect">Seleziona giornata</label><select id="dayselect"></select><div id="dayhint" class="notice hidden"></div><div id="matches" class="empty">Caricamento…</div></section>
 <section id="tab-rank" class="card hidden"><h2>🏆 Classifica generale</h2><div id="ranking" class="empty">Caricamento…</div></section>
 <section id="tab-h2h" class="card hidden"><h2>⚔️ Classifica scontri diretti</h2><p class="tiny muted">Punteggi storici e confronti delle giornate future. I risultati degli scontri diretti sono separati dalla classifica generale.</p><div id="h2h-ranking" class="empty">Caricamento…</div></section>
+<section id="tab-rules" class="card hidden">
+ <h2>📖 Regolamento di Pronosticando</h2>
+ <p class="muted tiny">Il regolamento completo del gioco, sempre consultabile da tutti i partecipanti.</p>
+ <div class="notice"><b>Obiettivo</b><br>Accumula più punti possibile con i pronostici, i marcatori e le sfide dirette. I punteggi delle competizioni alimentano la classifica generale; gli scontri diretti hanno una classifica separata.</div>
+ <h3>⚽ Pronostici delle partite</h3>
+ <div class="listrow"><span>Risultato esatto</span><b>3 punti</b></div>
+ <div class="listrow"><span>Esito corretto (1 / X / 2), senza risultato esatto</span><b>1 punto</b></div>
+ <div class="listrow"><span>Partita Jolly – risultato esatto</span><b>5 punti</b></div>
+ <div class="listrow"><span>Partita Jolly – esito corretto</span><b>3 punti</b></div>
+ <div class="listrow"><span>Finale – risultato esatto</span><b>10 punti</b></div>
+ <div class="listrow"><span>Finale – esito corretto</span><b>5 punti</b></div>
+ <div class="listrow"><span>Vincitore del trofeo</span><b>5 punti</b></div>
+ <h3 style="margin-top:18px">⭐ Bonus</h3>
+ <div class="listrow"><span>Bonus squadra assegnata: si applica solo con risultato esatto</span><b>+2 punti</b></div>
+ <div class="listrow"><span>Over 3,5: solo con risultato esatto e almeno 4 gol reali complessivi</span><b>+3 punti</b></div>
+ <div class="listrow"><span>Partita bonus: soltanto esito corretto, senza punti aggiuntivi per risultato esatto</span><b>3 punti</b></div>
+ <p class="tiny muted">La partita bonus non dà bonus squadra né bonus Over 3,5.</p>
+ <h3 style="margin-top:18px">🥅 Marcatori</h3>
+ <p>Ogni partecipante indica un marcatore per la giornata. Il nome viene inserito dal giocatore; il ruolo viene assegnato e verificato dagli amministratori.</p>
+ <div class="listrow"><span>Portiere</span><b>50 punti</b></div>
+ <div class="listrow"><span>Difensore</span><b>9 punti</b></div>
+ <div class="listrow"><span>Centrocampista</span><b>5 punti</b></div>
+ <div class="listrow"><span>Attaccante</span><b>2 punti</b></div>
+ <div class="listrow"><span>Marcatore in una finale</span><b>Punteggio raddoppiato</b></div>
+ <div class="listrow"><span>Autogol</span><b>0 punti</b></div>
+ <h3 style="margin-top:18px">⚔️ Scontri diretti</h3>
+ <p>Gli scontri diretti hanno una graduatoria separata dalla classifica generale. Il punteggio della sfida dipende dalla differenza tra i punti ottenuti dai due giocatori nella giornata:</p>
+ <div class="listrow"><span>Differenza da 1 a 4 punti</span><b>1 – 1</b></div>
+ <div class="listrow"><span>Differenza da 5 a 9 punti</span><b>3 – 0</b></div>
+ <div class="listrow"><span>Differenza superiore a 10 punti</span><b>6 – 0</b></div>
+ <h3 style="margin-top:18px">⏱️ Scadenze dei pronostici</h3>
+ <p>I pronostici si chiudono in base alla prima partita della giornata: la scadenza è alle 17:00 del giorno della prima partita; se il calcio d'inizio è prima delle 17:00, la chiusura è alle 17:00 del giorno precedente. Dopo la chiusura non è più possibile modificare il pronostico.</p>
+ <p class="tiny muted">I risultati vengono convalidati dagli amministratori. In caso di dubbi sulla verifica di un marcatore o sul calcolo dei punti, fa fede il dato verificato nell'app.</p>
+</section>
 <section id="tab-scorers" class="card hidden"><h2>🥅 Marcatori</h2><p class="muted tiny">Il marcatore si sblocca insieme ai pronostici della giornata attiva. Le giornate future restano bloccate. Puoi correggere la scelta fino alla scadenza.</p><div id="scorerform"></div><div id="scorerlist"></div></section>
 <section id="tab-admin" class="card hidden"><h2>🛠️ Pannello amministratore</h2><p class="muted tiny">Gestione competizioni, giornate, partite e risultati.</p>
 <div class="card"><h3>Calendari UEFA</h3>
@@ -242,7 +276,7 @@ $('login').onclick=async()=>{let {data,error}=await sb.auth.signInWithPassword({
 $('signup').onclick=async()=>{let email=$('email').value.trim(),password=$('password').value;if(!email||password.length<6)return msg('Inserisci email e password di almeno 6 caratteri.',true);let {error}=await sb.auth.signUp({email,password});if(error)return msg(error.message,true);msg('Account creato. Conferma l’email se richiesto, poi chiedi all’amministratore di collegarlo al tuo giocatore.')};
 $('resendConfirmation').onclick=async()=>{const email=$('email').value.trim();if(!email)return msg('Inserisci prima il tuo indirizzo email.',true);const button=$('resendConfirmation');button.disabled=true;button.textContent='Invio in corso…';const {error}=await sb.auth.resend({type:'signup',email,options:{emailRedirectTo:window.location.href}});button.disabled=false;button.textContent='Reinvia email di conferma';if(error)return msg('Impossibile reinviare la conferma: '+error.message,true);msg('Email di conferma inviata. Controlla anche Spam e Posta indesiderata.');};
 $('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
-async function loadUser(u){user=u;let {data,error}=await sb.from('players').select('*').eq('auth_user_id',u.id).maybeSingle();if(error)return msg('Errore lettura giocatore: '+error.message,true);if(!data)return msg('Account autenticato ma non collegato a un giocatore. Un amministratore deve associare il tuo account al tuo nome nella tabella players.',true);player=data;isAdmin=!!data.is_admin;$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('userpill').textContent=data.display_name+(isAdmin?' · ADMIN':'');$('welcome').textContent='Ciao, '+data.display_name;if(data.avatar_url){$('myProfilePhoto').src=data.avatar_url;$('myProfilePhoto').style.display='block';}if(isAdmin)$('adminTab').classList.remove('hidden');await refreshAll()}
+async function loadUser(u){user=u;let {data,error}=await sb.from('players').select('*').eq('auth_user_id',u.id).maybeSingle();if(error)return msg('Errore lettura giocatore: '+error.message,true);if(!data)return msg('Account autenticato ma non collegato a un giocatore. Un amministratore deve associare il tuo account al tuo nome nella tabella players.',true);player=data;isAdmin=!!data.is_admin;$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('userpill').textContent=data.display_name+(isAdmin?' · ADMIN':'');$('welcome').textContent='Ciao, '+data.display_name;$('assignedTeams').textContent='Le tue squadre: '+([data.favorite_team,data.favorite_team_2].filter(Boolean).join(' · ')||'da assegnare');if(data.avatar_url){$('myProfilePhoto').src=data.avatar_url;$('myProfilePhoto').style.display='block';}if(isAdmin)$('adminTab').classList.remove('hidden');await refreshAll()}
 async function refreshAll(){
  // Carica prima le competizioni: le etichette delle giornate (anche nel menu bonus)
  // dipendono da competitionName() e non devono essere costruite prima che competitions sia popolato.
@@ -269,7 +303,7 @@ function competitionMark(name){
 }
 function dayBadge(day){return `${competitionMark(competitionName(day))}<span>${esc(dayDisplayName(day))}</span>`}
 function competitionSelectMark(name){const n=String(name||'').toLowerCase();return n.includes('champions')?'✦':n.includes('europa')?'🟠':n.includes('conference')?'🟢':n.includes('serie a')?'🔵':n.includes('premier')?'♛':'⚽'}
-async function loadDays(){let r=await sb.from('matchdays').select('*').order('created_at',{ascending:false});if(r.error){msg(r.error.message,true);return}days=r.data||[];$('matchday').innerHTML=days.map(x=>`<option value=\"${x.id}\">${esc(competitionSelectMark(competitionName(x)))} ${esc(dayDisplayName(x))}</option>`).join('');renderBonusDayOptions();updateBonusTarget()}
+async function loadDays(){let r=await sb.from('matchdays').select('*').order('created_at',{ascending:false});if(r.error){msg(r.error.message,true);return}days=r.data||[];$('matchday').innerHTML=days.map(x=>`<option value=\"${x.id}\">${esc(competitionSelectMark(competitionName(x)))} ${esc(dayDisplayName(x))}</option>`).join('');renderBonusDayOptions();updateBonusTarget();loadRanking()}
 function renderBonusDayOptions(){
  const select=$('bonusDay');if(!select)return;
  const previous=select.value;
@@ -360,6 +394,31 @@ $('profilePhotoInput')?.addEventListener('change',async e=>{
  img.onerror=()=>{URL.revokeObjectURL(url);msg('Impossibile leggere questa immagine.',true);};
  img.src=url;
 });
+async function loadMyLatestSerieADay(){
+ const el=$('myDayResult'); if(!el||!player)return;
+ if(!days.length){el.textContent='Ultima giornata Serie A: caricamento…';return;}
+ const serieDays=days.filter(d=>String(competitionName(d)||'').toLowerCase().includes('serie a'));
+ if(!serieDays.length){el.textContent='Ultima giornata Serie A: non trovata';return;}
+ const ids=serieDays.map(d=>d.id);
+ const [mr,sr]=await Promise.all([
+  sb.from('matches').select('id,matchday_id,kickoff_at,is_finished').in('matchday_id',ids),
+  sb.from('player_scores').select('matchday_id,points').eq('player_id',player.id).in('matchday_id',ids)
+ ]);
+ if(mr.error||sr.error){el.textContent='Ultima giornata Serie A: risultato non disponibile';return;}
+ const byDay=new Map();
+ (mr.data||[]).forEach(m=>{if(!byDay.has(m.matchday_id))byDay.set(m.matchday_id,[]);byDay.get(m.matchday_id).push(m);});
+ const completed=serieDays.filter(d=>{
+  const ms=byDay.get(d.id)||[];
+  return ms.length>0&&ms.every(m=>m.is_finished===true);
+ }).sort((a,b)=>{
+  const latest=d=>Math.max(...(byDay.get(d.id)||[]).map(m=>new Date(m.kickoff_at||0).getTime()));
+  return latest(b)-latest(a);
+ });
+ if(!completed.length){el.textContent='Ultima giornata Serie A: non ancora conclusa';return;}
+ const latest=completed[0];
+ const pts=(sr.data||[]).filter(x=>x.matchday_id===latest.id).reduce((sum,x)=>sum+Number(x.points||0),0);
+ el.textContent=`Serie A ${latest.label}: ${pts>=0?'+':''}${pts} pt`;
+}
 async function loadRanking(){
  let [p,s]=await Promise.all([sb.from('players').select('id,display_name,avatar_url'),sb.from('player_scores').select('player_id,points')]);
  if(p.error||s.error){
@@ -385,6 +444,7 @@ async function loadRanking(){
    messageEl.textContent=rank===1?'Sei in testa! Continua così 💪':`Sei ${rank}° su ${rows.length} partecipanti${ahead?` · ${ahead.points-me.points} pt dal ${ahead.display_name}`:''}.`;
   }
  }
+ await loadMyLatestSerieADay();
 }
 async function loadH2H(){
  const [players,legacy,fixtures]=await Promise.all([
@@ -715,7 +775,7 @@ $('recalcScores').onclick=async()=>{
 async function loadPlayersAdmin(){let {data,error}=await sb.from('players').select('id,display_name,auth_user_id,is_admin,favorite_team,favorite_team_2').order('display_name');if(error){$('playersadmin').textContent=error.message;return}$('playersadmin').innerHTML=(data||[]).map(p=>`<div class="listrow"><span>${esc(p.display_name)} ${p.is_admin?'· ADMIN':''}<br><small class="muted">${esc(p.favorite_team||'')} / ${esc(p.favorite_team_2||'')}</small></span><span>${p.auth_user_id?'Account collegato':'<b>Da collegare</b>'}</span></div>`).join('')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function scorerRoleLabel(role){return ({forward:'Attaccante',midfielder:'Centrocampista',defender:'Difensore',goalkeeper:'Portiere'})[role]||role||'Ruolo non indicato'}
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['pred','rank','h2h','scorers','admin'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab))});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['pred','rank','h2h','scorers','rules','admin'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab))});
 
 $('syncUEFA').onclick=async()=>{
   $('syncUEFA').disabled=true;
