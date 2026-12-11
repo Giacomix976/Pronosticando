@@ -121,6 +121,14 @@ button:active{transform:scale(.97);}
 .my-position-divider{width:1px;height:48px;background:linear-gradient(180deg,transparent,#536c4d,transparent)}
 .my-position-message{margin-top:12px;padding-top:10px;border-top:1px solid rgba(160,194,151,.14);font-size:12px;color:#aebdaa}
 .my-position-card.position-first .my-position-rank{color:#ffe28a;text-shadow:0 0 24px rgba(255,205,77,.22)}
+.my-matchday-points{margin-top:12px;padding:17px 19px!important}
+.my-matchday-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;color:#d9f6b0;font-size:12px;letter-spacing:.7px}
+.my-matchday-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:11px 3px;border-bottom:1px solid rgba(151,190,145,.14)}
+.my-matchday-row:last-child{border-bottom:0}
+.my-matchday-row strong{font-size:18px;color:#d4ff83}
+.my-matchday-breakdown{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.my-matchday-chip{font-size:11px;color:#c5d6c1;background:#1a2a1d;border:1px solid #354d37;border-radius:20px;padding:4px 8px}
+.my-matchday-chip.scorer{color:#d8ff9b;border-color:#78964b}
 @media(max-width:520px){.my-position-card{padding:15px 16px}.my-position-main{gap:16px}.my-position-card:after{right:4px;font-size:84px}}
 
 
@@ -186,6 +194,10 @@ button:active{transform:scale(.97);}
  <div class="my-position-main"><div><div class="my-position-label">La tua posizione</div><div id="myPositionRank" class="my-position-rank">—</div></div><div class="my-position-divider"></div><div><div class="my-position-label">Punti totali</div><div id="myPositionPoints" class="my-position-points">— <small>pt</small></div></div></div>
  <div id="myPositionMessage" class="my-position-message">Caricamento classifica…</div>
 </div>
+<div id="myMatchdayPoints" class="my-matchday-points card">
+ <div class="my-matchday-head"><strong>📅 PUNTI DELLE GIORNATE CONCLUSE</strong><span class="tiny muted">Il dettaglio dei tuoi punti</span></div>
+ <div id="myMatchdayPointsList" class="empty">Caricamento giornate…</div>
+</div>
 <nav class="tabs"><button class="active" data-tab="pred">⚽ Pronostici</button><button data-tab="scorers">🥅 Marcatori</button><button data-tab="rank">🏆 Classifica</button><button data-tab="h2h">⚔️ Scontri diretti</button><button data-tab="admin" id="adminTab" class="hidden">Amministrazione</button></nav>
 <section id="tab-pred" class="card"><div class="hero"><h2>⚽ Pronostici</h2><button class="secondary" id="refresh">Aggiorna</button></div><label for="dayselect">Seleziona giornata</label><select id="dayselect"></select><div id="dayhint" class="notice hidden"></div><div id="matches" class="empty">Caricamento…</div></section>
 <section id="tab-rank" class="card hidden"><h2>🏆 Classifica generale</h2><div id="ranking" class="empty">Caricamento…</div></section>
@@ -243,8 +255,10 @@ async function refreshAll(){
  // Carica prima le competizioni: le etichette delle giornate (anche nel menu bonus)
  // dipendono da competitionName() e non devono essere costruite prima che competitions sia popolato.
  await loadCompetitions();
- await Promise.all([loadDays(),loadRanking()]);
- await loadMatches();await loadScorers();await loadH2H();if(isAdmin){await loadPlayersAdmin();await loadScorerAdmin();await loadH2HAdmin()}
+ await loadDays();
+ await loadMatches();
+ await loadRanking();
+ await loadScorers();await loadH2H();if(isAdmin){await loadPlayersAdmin();await loadScorerAdmin();await loadH2HAdmin()}
 }
 async function loadCompetitions(){let r=await sb.from('competitions').select('*').order('created_at');if(r.error){msg(r.error.message,true);return}competitions=r.data||[];$('daycomp').innerHTML=competitions.map(x=>`<option value="${x.id}">${esc(competitionSelectMark(x.name))} ${esc(x.name)}</option>`).join('')}
 function competitionName(day){return competitions.find(c=>c.id===day.competition_id)?.name||'Competizione'}
@@ -327,11 +341,15 @@ async function savePrediction(id){
  msg('✓ Pronostico salvato correttamente!');
 }
 async function loadRanking(){
- let [p,s]=await Promise.all([sb.from('players').select('id,display_name'),sb.from('player_scores').select('player_id,points')]);
+ let [p,s]=await Promise.all([
+  sb.from('players').select('id,display_name'),
+  sb.from('player_scores').select('player_id,points,matchday_id,description')
+ ]);
  if(p.error||s.error){
   const errorText='Classifica non disponibile: '+(p.error?.message||s.error?.message);
   $('ranking').textContent=errorText;
   if($('myPositionMessage'))$('myPositionMessage').textContent=errorText;
+  if($('myMatchdayPointsList'))$('myMatchdayPointsList').textContent=errorText;
   return;
  }
  let totals={};
@@ -351,7 +369,32 @@ async function loadRanking(){
    messageEl.textContent=rank===1?'Sei in testa! Continua così 💪':`Sei ${rank}° su ${rows.length} partecipanti${ahead?` · ${ahead.points-me.points} pt dal ${ahead.display_name}`:''}.`;
   }
  }
+ renderMyMatchdayPoints(s.data||[]);
 }
+function renderMyMatchdayPoints(scoreRows){
+ const host=$('myMatchdayPointsList');
+ if(!host)return;
+ if(!player){host.textContent='Accedi per vedere i tuoi punti.';return;}
+ const own=(scoreRows||[]).filter(x=>x.player_id===player.id&&x.matchday_id);
+ const byDay=new Map();
+ own.forEach(x=>{
+  if(!byDay.has(x.matchday_id))byDay.set(x.matchday_id,{total:0,scorer:0,other:0});
+  const item=byDay.get(x.matchday_id),pts=Number(x.points||0);
+  item.total+=pts;
+  if(String(x.description||'').toLowerCase().includes('marcatore corretto'))item.scorer+=pts;
+  else item.other+=pts;
+ });
+ const completed=(days||[]).filter(day=>{
+  const dayMatches=(matches||[]).filter(m=>m.matchday_id===day.id);
+  return dayMatches.length>0&&dayMatches.every(m=>m.is_finished===true);
+ }).sort((a,b)=>dayStart(b.id)-dayStart(a.id));
+ if(!completed.length){host.innerHTML='<p class="tiny muted">Non ci sono ancora giornate completamente concluse.</p>';return;}
+ host.innerHTML=completed.map(day=>{
+  const value=byDay.get(day.id)||{total:0,scorer:0,other:0};
+  return `<div class="my-matchday-row"><span><b>${esc(competitionName(day))}</b><br><span class="tiny muted">${esc(day.label)}</span></span><strong>+${value.total} pt</strong><div class="my-matchday-breakdown"><span class="my-matchday-chip">Pronostici e bonus: ${value.other} pt</span><span class="my-matchday-chip scorer">🥅 Marcatori: +${value.scorer} pt</span></div></div>`;
+ }).join('');
+}
+
 async function loadH2H(){
  const [players,legacy,fixtures]=await Promise.all([
   sb.from('players').select('id,display_name'),
@@ -613,7 +656,7 @@ async function loadScorerAdmin(){
   return `${esc(competitionSelectMark(competitionName(g.day)))} ${esc(competitionName(g.day))} · ${esc(g.day.label)}`;
  };
  const roleOptions=x=>`<option value="" ${!x.scorer_role?'selected':''}>Seleziona ruolo</option><option value="forward" ${x.scorer_role==='forward'?'selected':''}>Attaccante · 2 pt</option><option value="midfielder" ${x.scorer_role==='midfielder'?'selected':''}>Centrocampista · 5 pt</option><option value="defender" ${x.scorer_role==='defender'?'selected':''}>Difensore · 9 pt</option><option value="goalkeeper" ${x.scorer_role==='goalkeeper'?'selected':''}>Portiere · 50 pt</option>`;
- const roleControl=x=>`<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><label class="tiny">Ruolo:</label><select data-scorer-role="${x.id}" style="min-width:175px"><option value="" ${!x.scorer_role?'selected':''}>Seleziona ruolo</option><option value="forward" ${x.scorer_role==='forward'?'selected':''}>Attaccante · 2 pt</option><option value="midfielder" ${x.scorer_role==='midfielder'?'selected':''}>Centrocampista · 5 pt</option><option value="defender" ${x.scorer_role==='defender'?'selected':''}>Difensore · 9 pt</option><option value="goalkeeper" ${x.scorer_role==='goalkeeper'?'selected':''}>Portiere · 50 pt</option></select><button class="secondary" data-scorer-role-save="${x.id}">Salva ruolo</button></span>`;
+ const roleControl=x=>`<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><label class="tiny">Ruolo:</label><select data-scorer-role="${x.id}" style="min-width:175px"><option value="" ${!x.scorer_role?'selected':''}>Seleziona ruolo</option><option value="forward" ${x.scorer_role==='forward'?'selected':''}>Attaccante · 2 pt/gol</option><option value="midfielder" ${x.scorer_role==='midfielder'?'selected':''}>Centrocampista · 5 pt/gol</option><option value="defender" ${x.scorer_role==='defender'?'selected':''}>Difensore · 9 pt/gol</option><option value="goalkeeper" ${x.scorer_role==='goalkeeper'?'selected':''}>Portiere · 50 pt/gol</option></select><label class="tiny">Gol:</label><input data-scorer-goals="${x.id}" type="number" min="1" max="10" step="1" value="${Math.max(1,Number(x.goals_count)||1)}" style="width:76px;margin:0;padding:9px"><button class="secondary" data-scorer-role-save="${x.id}">Salva ruolo/gol</button></span>`;
  const rowHtml=x=>{
   const m=mmap[x.match_id];
   return `<div class="listrow scorer-admin-row" style="gap:10px;align-items:center;flex-wrap:wrap">
@@ -649,9 +692,13 @@ async function loadScorerAdmin(){
  document.querySelectorAll('[data-scorer-correct]').forEach(b=>b.onclick=async()=>{
   const roleSelect=document.querySelector(`[data-scorer-role="${b.dataset.scorerCorrect}"]`);
   const role=roleSelect?.value||'';
-  if(b.dataset.value==='true'&&!role)return msg('Seleziona prima il ruolo del marcatore: serve per calcolare i punti.',true);
+  const goalsInput=document.querySelector(`[data-scorer-goals="${b.dataset.scorerCorrect}"]`);
+  const goals=Number(goalsInput?.value||1);
+  const ownGoal=rows.find(x=>x.id===b.dataset.scorerCorrect)?.is_own_goal===true;
+  if(b.dataset.value==='true'&&!role&&!ownGoal)return msg('Seleziona prima il ruolo del marcatore: serve per calcolare i punti.',true);
+  if(!Number.isInteger(goals)||goals<1||goals>10)return msg('Inserisci un numero di gol valido (da 1 a 10).',true);
   b.disabled=true;
-  const update={is_correct:b.dataset.value==='true'};
+  const update={is_correct:b.dataset.value==='true',goals_count:goals};
   if(role)update.scorer_role=role;
   const {error}=await sb.from('scorer_predictions').update(update).eq('id',b.dataset.scorerCorrect);
   if(error){b.disabled=false;return msg('Errore aggiornamento marcatore: '+error.message,true)}
@@ -662,9 +709,13 @@ async function loadScorerAdmin(){
  });
  document.querySelectorAll('[data-scorer-role-save]').forEach(b=>b.onclick=async()=>{
   const role=document.querySelector(`[data-scorer-role="${b.dataset.scorerRoleSave}"]`)?.value||'';
-  if(!role)return msg('Seleziona un ruolo prima di salvarlo.',true);
+  const goals=Number(document.querySelector(`[data-scorer-goals="${b.dataset.scorerRoleSave}"]`)?.value||1);
+  const ownGoal=rows.find(x=>x.id===b.dataset.scorerRoleSave)?.is_own_goal===true;
+  if(!role&&!ownGoal)return msg('Seleziona un ruolo prima di salvarlo.',true);
+  if(!Number.isInteger(goals)||goals<1||goals>10)return msg('Inserisci un numero di gol valido (da 1 a 10).',true);
   b.disabled=true;
-  const {error}=await sb.from('scorer_predictions').update({scorer_role:role}).eq('id',b.dataset.scorerRoleSave);
+  const update={scorer_role:role||null,goals_count:goals};
+  const {error}=await sb.from('scorer_predictions').update(update).eq('id',b.dataset.scorerRoleSave);
   if(error){b.disabled=false;return msg('Errore salvataggio ruolo: '+error.message,true)}
   const calc=await sb.rpc('recalculate_pronosticando_scores');
   if(calc.error){b.disabled=false;return msg('Ruolo salvato, ma ricalcolo non riuscito: '+calc.error.message,true)}
