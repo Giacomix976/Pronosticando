@@ -382,9 +382,9 @@ function renderMyMatchdayPoints(scoreRows){
  const completed=(days||[]).filter(day=>{
   const dayMatches=(matches||[]).filter(m=>m.matchday_id===day.id);
   return dayMatches.length>0&&dayMatches.every(m=>m.is_finished===true);
- }).sort((a,b)=>dayStart(b.id)-dayStart(a.id));
+ }).sort((a,b)=>dayStart(b.id)-dayStart(a.id)).slice(0,2);
  if(!completed.length){host.innerHTML='';return;}
- host.innerHTML='<span class="my-matchday-mini-label">PUNTI GIORNATE</span>'+completed.map(day=>{
+ host.innerHTML='<span class="my-matchday-mini-label">ULTIME 2 GIORNATE</span>'+completed.map(day=>{
   const shortName=`${competitionName(day)} ${day.label}`;
   const pts=byDay.get(day.id)||0;
   return `<span class="my-matchday-mini-item">${esc(shortName)} <b>+${pts}</b></span>`;
