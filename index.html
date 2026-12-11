@@ -209,7 +209,6 @@ button:active{transform:scale(.97);}
 </div>
 <div class="card"><h3>Nuova competizione</h3><div class="grid"><div><label>Nome</label><input id="cname" placeholder="Serie A"></div><div><label>Categoria</label><select id="ccat"><option>Campionato</option><option>Coppa</option><option>Internazionale</option></select></div></div><button id="addcomp">Crea competizione</button></div>
 <div class="card"><h3>Nuova giornata</h3><div class="grid"><div><label>Competizione</label><select id="daycomp"></select></div><div><label>Nome giornata</label><input id="daylabel" placeholder="Giornata 12 / Finale"></div><div><label>Scadenza pronostici (facoltativa)</label><input id="deadline" type="datetime-local"><small class="tiny muted">La chiusura effettiva sarà sempre la prima tra questa data e il calcio d’inizio della prima partita della giornata.</small></div></div><button id="addday">Crea giornata</button></div>
-<div class="card"><h3>Modifica scadenza di una giornata</h3><p class="tiny muted">Scegli una giornata e imposta una nuova data e ora di chiusura. Lascia vuoto il campo per rimuovere la scadenza manuale. La chiusura effettiva resta comunque anticipata se la prima partita inizia prima dell’orario impostato.</p><div class="grid"><div><label>Competizione e giornata</label><select id="editDeadlineDay"></select></div><div><label>Nuova data e ora di scadenza</label><input id="editDeadlineAt" type="datetime-local"></div></div><button id="saveDeadline">Salva nuova scadenza</button></div>
 <div class="card"><h3>Aggiungi partita</h3><div class="grid"><div><label>Giornata</label><select id="matchday"></select></div><div><label>Squadra casa</label><input id="home" placeholder="Inter"></div><div><label>Squadra ospite</label><input id="away" placeholder="Milan"></div><div><label>Data e ora</label><input id="kickoff" type="datetime-local"></div><div><label>Tipo</label><select id="mtype"><option value="regular">Normale</option><option value="final">Finale</option><option value="head_to_head">Scontro diretto</option></select></div><div style="align-self:end"><label><input id="jolly" type="checkbox" style="width:auto"> Partita Jolly</label></div></div><button id="addmatch">Aggiungi partita</button></div>
 <div class="card"><h3>Controllo pronostici e risultati per giornata</h3><p class="tiny muted">Apri una giornata per vedere chi ha pronosticato ogni partita, chi manca e inserire i risultati ufficiali. Le partite bonus sono incluse nella loro giornata.</p><div id="adminmatches" class="empty">Caricamento giornate…</div></div>
 <div class="card"><h3>Verifica marcatori</h3><p class="tiny muted">Conferma quali marcatori pronosticati sono corretti. Solo quelli confermati ricevono punti.</p><div id="scoreradmin" class="tiny muted">Caricamento…</div></div><div class="card"><h3>Ricalcolo classifica</h3><p class="tiny muted">Ricalcola i punteggi delle partite concluse senza duplicarli.</p><button id="recalcScores" class="secondary">Ricalcola tutti i punteggi</button></div><div class="card"><h3>Gestione scontri diretti</h3>
@@ -266,12 +265,7 @@ function competitionMark(name){
 }
 function dayBadge(day){return `${competitionMark(competitionName(day))}<span>${esc(dayDisplayName(day))}</span>`}
 function competitionSelectMark(name){const n=String(name||'').toLowerCase();return n.includes('champions')?'✦':n.includes('europa')?'🟠':n.includes('conference')?'🟢':n.includes('serie a')?'🔵':n.includes('premier')?'♛':'⚽'}
-async function loadDays(){let r=await sb.from('matchdays').select('*').order('created_at',{ascending:false});if(r.error){msg(r.error.message,true);return}days=r.data||[];$('matchday').innerHTML=days.map(x=>`<option value=\"${x.id}\">${esc(competitionSelectMark(competitionName(x)))} ${esc(dayDisplayName(x))}</option>`).join('');renderBonusDayOptions();renderDeadlineDayOptions();updateBonusTarget();if(typeof renderMatchday==='function')renderMatchday()}
-function localDateTimeInput(value){if(!value)return '';const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';const pad=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`}
-function renderDeadlineDayOptions(){const select=$('editDeadlineDay');if(!select)return;const previous=select.value;const ordered=[...days].sort((a,b)=>dayStart(a.id)-dayStart(b.id));select.innerHTML=ordered.map(d=>`<option value=\"${d.id}\">${esc(competitionSelectMark(competitionName(d)))} ${esc(dayDisplayName(d))}</option>`).join('');if(ordered.some(d=>d.id===previous))select.value=previous;else if(ordered.length)select.value=ordered[0].id;updateDeadlineInput()}
-function updateDeadlineInput(){const day=days.find(d=>d.id===$('editDeadlineDay')?.value);const input=$('editDeadlineAt');if(input)input.value=localDateTimeInput(day?.deadline_at)}
-$('editDeadlineDay')?.addEventListener('change',updateDeadlineInput);
-$('saveDeadline')?.addEventListener('click',async()=>{const day=days.find(d=>d.id===$('editDeadlineDay').value);if(!day)return msg('Seleziona una giornata.',true);const raw=$('editDeadlineAt').value;let deadline=null;if(raw){const parsed=new Date(raw);if(!Number.isFinite(parsed.getTime()))return msg('Data e ora non valide.',true);deadline=parsed.toISOString()}const button=$('saveDeadline');button.disabled=true;const {error}=await sb.from('matchdays').update({deadline_at:deadline}).eq('id',day.id);button.disabled=false;if(error)return msg('Errore aggiornamento scadenza: '+error.message,true);msg('Scadenza aggiornata per '+dayDisplayName(day)+'.');await loadDays();await loadScorers()});
+async function loadDays(){let r=await sb.from('matchdays').select('*').order('created_at',{ascending:false});if(r.error){msg(r.error.message,true);return}days=r.data||[];$('matchday').innerHTML=days.map(x=>`<option value=\"${x.id}\">${esc(competitionSelectMark(competitionName(x)))} ${esc(dayDisplayName(x))}</option>`).join('');renderBonusDayOptions();updateBonusTarget()}
 function renderBonusDayOptions(){
  const select=$('bonusDay');if(!select)return;
  const previous=select.value;
@@ -631,7 +625,7 @@ async function loadScorerAdmin(){
   return `<div class="listrow scorer-admin-row" style="gap:10px;align-items:center;flex-wrap:wrap">
    <span><b>${esc(pmap[x.player_id]||'Giocatore')}</b> · ${esc(x.scorer_name)} (${esc(scorerRoleLabel(x.scorer_role))})<br>
    <span class="tiny muted">${esc(m?m.home_team+' - '+m.away_team:'Partita')} ${x.is_own_goal?'· Autogol':''}</span></span>
-   <b>${x.is_correct===true?'CORRETTO':'ERRATO'}</b>
+   <span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>${x.is_correct===true?'CORRETTO':'ERRATO'}</b><button class="secondary" data-scorer-reverify="${x.id}">↻ Riverifica</button></span>
   </div>`;
  };
  const pendingGroups=groupRows(pending),verifiedGroups=groupRows(verified);
@@ -655,6 +649,16 @@ async function loadScorerAdmin(){
   const calc=await sb.rpc('recalculate_pronosticando_scores');
   if(calc.error){b.disabled=false;return msg('Esito salvato, ma ricalcolo non riuscito: '+calc.error.message,true)}
   msg('Marcatore verificato: classifica aggiornata.');
+  await Promise.all([loadScorerAdmin(),loadRanking()]);
+ });
+ document.querySelectorAll('[data-scorer-reverify]').forEach(b=>b.onclick=async()=>{
+  if(!confirm('Vuoi rimettere questo marcatore tra quelli da verificare? Il punteggio verrà ricalcolato.'))return;
+  b.disabled=true;b.textContent='Riverifica…';
+  const {error}=await sb.from('scorer_predictions').update({is_correct:null}).eq('id',b.dataset.scorerReverify);
+  if(error){b.disabled=false;b.textContent='↻ Riverifica';return msg('Errore: impossibile riaprire la verifica del marcatore: '+error.message,true)}
+  const calc=await sb.rpc('recalculate_pronosticando_scores');
+  if(calc.error){b.disabled=false;b.textContent='↻ Riverifica';return msg('Marcatore rimesso da verificare, ma il ricalcolo non è riuscito: '+calc.error.message,true)}
+  msg('Marcatore rimesso tra quelli da verificare. Punteggi aggiornati.');
   await Promise.all([loadScorerAdmin(),loadRanking()]);
  });
 }
