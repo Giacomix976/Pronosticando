@@ -120,6 +120,10 @@ button:active{transform:scale(.97);}
 .my-position-points small{font-size:13px;color:#a8b8a7;font-weight:700}
 .my-position-divider{width:1px;height:48px;background:linear-gradient(180deg,transparent,#536c4d,transparent)}
 .my-position-message{margin-top:12px;padding-top:10px;border-top:1px solid rgba(160,194,151,.14);font-size:12px;color:#aebdaa}
+.my-matchday-mini{position:relative;z-index:1;display:flex;justify-content:flex-end;align-items:center;gap:5px 10px;flex-wrap:wrap;margin-top:8px;font-size:10px;color:#a9bba5;text-align:right}
+.my-matchday-mini-label{color:#82977e;font-weight:700;letter-spacing:.35px}
+.my-matchday-mini-item{white-space:nowrap;color:#c5d6c1}
+.my-matchday-mini-item b{color:#d4ff83;font-size:11px}
 .my-position-card.position-first .my-position-rank{color:#ffe28a;text-shadow:0 0 24px rgba(255,205,77,.22)}
 .my-matchday-points{margin-top:12px;padding:17px 19px!important}
 .my-matchday-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;color:#d9f6b0;font-size:12px;letter-spacing:.7px}
@@ -193,10 +197,7 @@ button:active{transform:scale(.97);}
  <div class="my-position-top"><span class="my-position-kicker">🏆 LA TUA CLASSIFICA</span><span class="my-position-live">AGGIORNATA</span></div>
  <div class="my-position-main"><div><div class="my-position-label">La tua posizione</div><div id="myPositionRank" class="my-position-rank">—</div></div><div class="my-position-divider"></div><div><div class="my-position-label">Punti totali</div><div id="myPositionPoints" class="my-position-points">— <small>pt</small></div></div></div>
  <div id="myPositionMessage" class="my-position-message">Caricamento classifica…</div>
-</div>
-<div id="myMatchdayPoints" class="my-matchday-points card">
- <div class="my-matchday-head"><strong>📅 PUNTI DELLE GIORNATE CONCLUSE</strong><span class="tiny muted">Il dettaglio dei tuoi punti</span></div>
- <div id="myMatchdayPointsList" class="empty">Caricamento giornate…</div>
+ <div id="myMatchdayPointsList" class="my-matchday-mini">Caricamento punti giornate…</div>
 </div>
 <nav class="tabs"><button class="active" data-tab="pred">⚽ Pronostici</button><button data-tab="scorers">🥅 Marcatori</button><button data-tab="rank">🏆 Classifica</button><button data-tab="h2h">⚔️ Scontri diretti</button><button data-tab="admin" id="adminTab" class="hidden">Amministrazione</button></nav>
 <section id="tab-pred" class="card"><div class="hero"><h2>⚽ Pronostici</h2><button class="secondary" id="refresh">Aggiorna</button></div><label for="dayselect">Seleziona giornata</label><select id="dayselect"></select><div id="dayhint" class="notice hidden"></div><div id="matches" class="empty">Caricamento…</div></section>
@@ -374,27 +375,21 @@ async function loadRanking(){
 function renderMyMatchdayPoints(scoreRows){
  const host=$('myMatchdayPointsList');
  if(!host)return;
- if(!player){host.textContent='Accedi per vedere i tuoi punti.';return;}
+ if(!player){host.textContent='';return;}
  const own=(scoreRows||[]).filter(x=>x.player_id===player.id&&x.matchday_id);
  const byDay=new Map();
- own.forEach(x=>{
-  if(!byDay.has(x.matchday_id))byDay.set(x.matchday_id,{total:0,scorer:0,other:0});
-  const item=byDay.get(x.matchday_id),pts=Number(x.points||0);
-  item.total+=pts;
-  if(String(x.description||'').toLowerCase().includes('marcatore corretto'))item.scorer+=pts;
-  else item.other+=pts;
- });
+ own.forEach(x=>byDay.set(x.matchday_id,(byDay.get(x.matchday_id)||0)+Number(x.points||0)));
  const completed=(days||[]).filter(day=>{
   const dayMatches=(matches||[]).filter(m=>m.matchday_id===day.id);
   return dayMatches.length>0&&dayMatches.every(m=>m.is_finished===true);
  }).sort((a,b)=>dayStart(b.id)-dayStart(a.id));
- if(!completed.length){host.innerHTML='<p class="tiny muted">Non ci sono ancora giornate completamente concluse.</p>';return;}
- host.innerHTML=completed.map(day=>{
-  const value=byDay.get(day.id)||{total:0,scorer:0,other:0};
-  return `<div class="my-matchday-row"><span><b>${esc(competitionName(day))}</b><br><span class="tiny muted">${esc(day.label)}</span></span><strong>+${value.total} pt</strong><div class="my-matchday-breakdown"><span class="my-matchday-chip">Pronostici e bonus: ${value.other} pt</span><span class="my-matchday-chip scorer">🥅 Marcatori: +${value.scorer} pt</span></div></div>`;
+ if(!completed.length){host.innerHTML='';return;}
+ host.innerHTML='<span class="my-matchday-mini-label">PUNTI GIORNATE</span>'+completed.map(day=>{
+  const shortName=`${competitionName(day)} ${day.label}`;
+  const pts=byDay.get(day.id)||0;
+  return `<span class="my-matchday-mini-item">${esc(shortName)} <b>+${pts}</b></span>`;
  }).join('');
 }
-
 async function loadH2H(){
  const [players,legacy,fixtures]=await Promise.all([
   sb.from('players').select('id,display_name'),
