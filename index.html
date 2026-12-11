@@ -612,19 +612,23 @@ async function loadScorerAdmin(){
   if(!g.day)return '⚠️ Giornata non identificata';
   return `${esc(competitionSelectMark(competitionName(g.day)))} ${esc(competitionName(g.day))} · ${esc(g.day.label)}`;
  };
+ const roleOptions=x=>`<option value="" ${!x.scorer_role?'selected':''}>Seleziona ruolo</option><option value="forward" ${x.scorer_role==='forward'?'selected':''}>Attaccante · 2 pt</option><option value="midfielder" ${x.scorer_role==='midfielder'?'selected':''}>Centrocampista · 5 pt</option><option value="defender" ${x.scorer_role==='defender'?'selected':''}>Difensore · 9 pt</option><option value="goalkeeper" ${x.scorer_role==='goalkeeper'?'selected':''}>Portiere · 50 pt</option>`;
+ const roleControl=x=>`<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><label class="tiny">Ruolo:</label><select data-scorer-role="${x.id}" style="min-width:175px"><option value="" ${!x.scorer_role?'selected':''}>Seleziona ruolo</option><option value="forward" ${x.scorer_role==='forward'?'selected':''}>Attaccante · 2 pt</option><option value="midfielder" ${x.scorer_role==='midfielder'?'selected':''}>Centrocampista · 5 pt</option><option value="defender" ${x.scorer_role==='defender'?'selected':''}>Difensore · 9 pt</option><option value="goalkeeper" ${x.scorer_role==='goalkeeper'?'selected':''}>Portiere · 50 pt</option></select><button class="secondary" data-scorer-role-save="${x.id}">Salva ruolo</button></span>`;
  const rowHtml=x=>{
   const m=mmap[x.match_id];
   return `<div class="listrow scorer-admin-row" style="gap:10px;align-items:center;flex-wrap:wrap">
-   <span><b>${esc(pmap[x.player_id]||'Giocatore')}</b> · ${esc(x.scorer_name)} (${esc(scorerRoleLabel(x.scorer_role))})<br>
+   <span><b>${esc(pmap[x.player_id]||'Giocatore')}</b> · ${esc(x.scorer_name)}<br>
    <span class="tiny muted">${esc(m?m.home_team+' - '+m.away_team:'Partita')} ${x.is_own_goal?'· Autogol':''}</span></span>
+   ${roleControl(x)}
    <span><button class="secondary" data-scorer-correct="${x.id}" data-value="true">Corretto</button> <button class="secondary" data-scorer-correct="${x.id}" data-value="false">Errato</button></span>
   </div>`;
  };
  const historyHtml=x=>{
   const m=mmap[x.match_id];
   return `<div class="listrow scorer-admin-row" style="gap:10px;align-items:center;flex-wrap:wrap">
-   <span><b>${esc(pmap[x.player_id]||'Giocatore')}</b> · ${esc(x.scorer_name)} (${esc(scorerRoleLabel(x.scorer_role))})<br>
+   <span><b>${esc(pmap[x.player_id]||'Giocatore')}</b> · ${esc(x.scorer_name)}<br>
    <span class="tiny muted">${esc(m?m.home_team+' - '+m.away_team:'Partita')} ${x.is_own_goal?'· Autogol':''}</span></span>
+   ${roleControl(x)}
    <span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>${x.is_correct===true?'CORRETTO':'ERRATO'}</b><button class="secondary" data-scorer-reverify="${x.id}">↻ Riverifica</button></span>
   </div>`;
  };
@@ -643,12 +647,28 @@ async function loadScorerAdmin(){
    <div style="margin-top:10px">${verified.length?verifiedHtml:'<p class="muted">Lo storico è vuoto.</p>'}</div>
   </details>`;
  document.querySelectorAll('[data-scorer-correct]').forEach(b=>b.onclick=async()=>{
+  const roleSelect=document.querySelector(`[data-scorer-role="${b.dataset.scorerCorrect}"]`);
+  const role=roleSelect?.value||'';
+  if(b.dataset.value==='true'&&!role)return msg('Seleziona prima il ruolo del marcatore: serve per calcolare i punti.',true);
   b.disabled=true;
-  const {error}=await sb.from('scorer_predictions').update({is_correct:b.dataset.value==='true'}).eq('id',b.dataset.scorerCorrect);
+  const update={is_correct:b.dataset.value==='true'};
+  if(role)update.scorer_role=role;
+  const {error}=await sb.from('scorer_predictions').update(update).eq('id',b.dataset.scorerCorrect);
   if(error){b.disabled=false;return msg('Errore aggiornamento marcatore: '+error.message,true)}
   const calc=await sb.rpc('recalculate_pronosticando_scores');
   if(calc.error){b.disabled=false;return msg('Esito salvato, ma ricalcolo non riuscito: '+calc.error.message,true)}
-  msg('Marcatore verificato: classifica aggiornata.');
+  msg('Marcatore verificato e ruolo salvato: classifica aggiornata.');
+  await Promise.all([loadScorerAdmin(),loadRanking()]);
+ });
+ document.querySelectorAll('[data-scorer-role-save]').forEach(b=>b.onclick=async()=>{
+  const role=document.querySelector(`[data-scorer-role="${b.dataset.scorerRoleSave}"]`)?.value||'';
+  if(!role)return msg('Seleziona un ruolo prima di salvarlo.',true);
+  b.disabled=true;
+  const {error}=await sb.from('scorer_predictions').update({scorer_role:role}).eq('id',b.dataset.scorerRoleSave);
+  if(error){b.disabled=false;return msg('Errore salvataggio ruolo: '+error.message,true)}
+  const calc=await sb.rpc('recalculate_pronosticando_scores');
+  if(calc.error){b.disabled=false;return msg('Ruolo salvato, ma ricalcolo non riuscito: '+calc.error.message,true)}
+  msg('Ruolo aggiornato e punteggi ricalcolati.');
   await Promise.all([loadScorerAdmin(),loadRanking()]);
  });
  document.querySelectorAll('[data-scorer-reverify]').forEach(b=>b.onclick=async()=>{
