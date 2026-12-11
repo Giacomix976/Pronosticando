@@ -180,6 +180,16 @@ button:active{transform:scale(.97);}
 .scorer-day-content{padding:5px 12px 10px}
 .scorer-admin-row{border-bottom:1px solid rgba(151,190,145,.12);padding:12px 2px}
 
+
+
+.profile-photo-card{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.profile-photo-current{display:flex;align-items:center;gap:13px;min-width:0}
+.profile-photo-img,.profile-photo-placeholder{width:68px;height:68px;flex:0 0 68px;border-radius:50%;object-fit:cover;border:2px solid #baff38;background:#1a2a1d}
+.profile-photo-placeholder{display:grid;place-items:center;font-size:30px}
+.profile-photo-actions{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.profile-photo-actions label{margin:0}
+.profile-photo-actions input{max-width:230px;margin-bottom:0}
+@media(max-width:600px){.profile-photo-actions{width:100%;align-items:stretch}.profile-photo-actions input{max-width:none}.profile-photo-actions button{width:100%}}
 </style>
 </head>
 <body>
@@ -193,6 +203,11 @@ button:active{transform:scale(.97);}
 <section id="auth" class="card hidden"><h2>Benvenuto in partita</h2><p class="muted">Accedi con l'account personale creato per PRONOSTICANDO.</p><div class="grid"><div><label>Email</label><input id="email" type="email" autocomplete="username"></div><div><label>Password</label><input id="password" type="password" autocomplete="current-password"></div></div><div class="row"><button id="login">Accedi</button><button id="signup" class="secondary">Crea account</button></div><p><button id="resendConfirmation" class="secondary" type="button">Reinvia email di conferma</button></p><p><button id="editConfig" class="secondary" type="button">Modifica collegamento Supabase</button></p><p class="tiny">Dopo la registrazione, il tuo account deve essere collegato al giocatore corrispondente da un amministratore.</p></section>
 <section id="app" class="hidden">
 <div class="card hero"><div><h2 id="welcome">Ciao!</h2><p class="muted">Pronostica, sfida gli amici e scala la classifica.</p></div><button id="logout" class="secondary">Esci</button></div>
+<div class="card profile-photo-card">
+ <div class="profile-photo-current"><img id="profilePhotoPreview" alt="La tua foto profilo" class="profile-photo-img hidden"><div id="profilePhotoPlaceholder" class="profile-photo-placeholder">👤</div><div><h3>La tua foto profilo</h3><p class="tiny muted">Scegli una foto dal dispositivo e salvala sul tuo profilo.</p></div></div>
+ <div class="profile-photo-actions"><label for="profilePhotoFile">Seleziona immagine</label><input id="profilePhotoFile" type="file" accept="image/png,image/jpeg,image/webp"><button id="saveProfilePhoto" type="button">Salva foto profilo</button></div>
+ <p class="tiny muted" id="profilePhotoStatus">La foto sarà visibile nella tua area giocatore.</p>
+</div>
 <div id="myPositionCard" class="my-position-card">
  <div class="my-position-top"><span class="my-position-kicker">🏆 LA TUA CLASSIFICA</span><span class="my-position-live">AGGIORNATA</span></div>
  <div class="my-position-main"><div><div class="my-position-label">La tua posizione</div><div id="myPositionRank" class="my-position-rank">—</div></div><div class="my-position-divider"></div><div><div class="my-position-label">Punti totali</div><div id="myPositionPoints" class="my-position-points">— <small>pt</small></div></div></div>
@@ -251,7 +266,36 @@ $('login').onclick=async()=>{let {data,error}=await sb.auth.signInWithPassword({
 $('signup').onclick=async()=>{let email=$('email').value.trim(),password=$('password').value;if(!email||password.length<6)return msg('Inserisci email e password di almeno 6 caratteri.',true);let {error}=await sb.auth.signUp({email,password});if(error)return msg(error.message,true);msg('Account creato. Conferma l’email se richiesto, poi chiedi all’amministratore di collegarlo al tuo giocatore.')};
 $('resendConfirmation').onclick=async()=>{const email=$('email').value.trim();if(!email)return msg('Inserisci prima il tuo indirizzo email.',true);const button=$('resendConfirmation');button.disabled=true;button.textContent='Invio in corso…';const {error}=await sb.auth.resend({type:'signup',email,options:{emailRedirectTo:window.location.href}});button.disabled=false;button.textContent='Reinvia email di conferma';if(error)return msg('Impossibile reinviare la conferma: '+error.message,true);msg('Email di conferma inviata. Controlla anche Spam e Posta indesiderata.');};
 $('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
-async function loadUser(u){user=u;let {data,error}=await sb.from('players').select('*').eq('auth_user_id',u.id).maybeSingle();if(error)return msg('Errore lettura giocatore: '+error.message,true);if(!data)return msg('Account autenticato ma non collegato a un giocatore. Un amministratore deve associare il tuo account al tuo nome nella tabella players.',true);player=data;isAdmin=!!data.is_admin;$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('userpill').textContent=data.display_name+(isAdmin?' · ADMIN':'');$('welcome').textContent='Ciao, '+data.display_name;if(isAdmin)$('adminTab').classList.remove('hidden');await refreshAll()}
+async function renderProfilePhoto(url){
+ const img=$('profilePhotoPreview'),placeholder=$('profilePhotoPlaceholder');
+ if(url){img.src=url;img.classList.remove('hidden');placeholder.classList.add('hidden');}
+ else{img.removeAttribute('src');img.classList.add('hidden');placeholder.classList.remove('hidden');}
+}
+$('profilePhotoFile').addEventListener('change',()=>{
+ const file=$('profilePhotoFile').files?.[0];if(!file)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)){msg('Usa un’immagine JPG, PNG o WEBP.',true);$('profilePhotoFile').value='';return;}
+ if(file.size>5*1024*1024){msg('La foto deve pesare al massimo 5 MB.',true);$('profilePhotoFile').value='';return;}
+ const reader=new FileReader();reader.onload=()=>{ $('profilePhotoPreview').src=reader.result;$('profilePhotoPreview').classList.remove('hidden');$('profilePhotoPlaceholder').classList.add('hidden');};reader.readAsDataURL(file);
+});
+$('saveProfilePhoto').onclick=async()=>{
+ const file=$('profilePhotoFile').files?.[0];if(!file)return msg('Prima seleziona una foto.',true);
+ if(!user||!player)return msg('Devi essere collegato al tuo account.',true);
+ const button=$('saveProfilePhoto');button.disabled=true;button.textContent='Caricamento…';
+ try{
+  const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+  const path=`${player.id}/${Date.now()}.${ext}`;
+  const {error:uploadError}=await sb.storage.from('avatars').upload(path,file,{upsert:true,contentType:file.type,cacheControl:'3600'});
+  if(uploadError)throw uploadError;
+  const {data:publicData}=sb.storage.from('avatars').getPublicUrl(path);
+  const url=publicData.publicUrl;
+  const {data,error:updateError}=await sb.from('players').update({avatar_url:url}).eq('id',player.id).select('*').single();
+  if(updateError)throw updateError;
+  player=data;await renderProfilePhoto(url);$('profilePhotoStatus').textContent='Foto profilo salvata correttamente.';
+  $('profilePhotoFile').value='';msg('Foto profilo aggiornata.');
+ }catch(e){msg('Non riesco a salvare la foto: '+(e.message||e)+'. Verifica che esista il bucket pubblico "avatars" e le relative policy.',true);}
+ finally{button.disabled=false;button.textContent='Salva foto profilo';}
+};
+async function loadUser(u){user=u;let {data,error}=await sb.from('players').select('*').eq('auth_user_id',u.id).maybeSingle();if(error)return msg('Errore lettura giocatore: '+error.message,true);if(!data)return msg('Account autenticato ma non collegato a un giocatore. Un amministratore deve associare il tuo account al tuo nome nella tabella players.',true);player=data;isAdmin=!!data.is_admin;$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('userpill').textContent=data.display_name+(isAdmin?' · ADMIN':'');$('welcome').textContent='Ciao, '+data.display_name;renderProfilePhoto(data.avatar_url);if(isAdmin)$('adminTab').classList.remove('hidden');await refreshAll()}
 async function refreshAll(){
  // Carica prima le competizioni: le etichette delle giornate (anche nel menu bonus)
  // dipendono da competitionName() e non devono essere costruite prima che competitions sia popolato.
