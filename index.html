@@ -627,30 +627,35 @@ function setupScorerAutocompleteForDay(dayId){
  input.addEventListener('blur',apply);apply();if(input.value.trim())loadScorerPhoto(input.value,'scorerPhotoPreview_'+String(dayId));
 }
 async function saveScorer(id,existingId,dayId){
- const match=matches.find(m=>m.id===id),day=days.find(d=>d.id===dayId);
- const firstMatch=matches.filter(m=>m.matchday_id===dayId).sort((a,b)=>new Date(a.kickoff_at||0)-new Date(b.kickoff_at||0))[0];
+ const match=matches.find(m=>String(m.id)===String(id)),day=days.find(d=>String(d.id)===String(dayId));
+ const dayMatches=matches.filter(m=>String(m.matchday_id)===String(dayId)).sort((a,b)=>new Date(a.kickoff_at||0)-new Date(b.kickoff_at||0));
+ const firstMatch=dayMatches[0];
  const firstKickoff=firstMatch?.kickoff_at?new Date(firstMatch.kickoff_at).getTime():null;
- const dayDeadline=day?getDayDeadline(day):null;
- if(!match||!day||match.matchday_id!==day.id||!isScorerDayCurrentlyOpen(day)||
+ if(!match||!day||String(match.matchday_id)!==String(day.id)||!isScorerDayCurrentlyOpen(day)||
     firstMatch?.is_finished||firstKickoff!==null&&firstKickoff<=Date.now())
    return msg('Scelta del marcatore chiusa: la prima partita della giornata è già iniziata oppure la giornata non è aperta.',true);
- const suffix=String(dayId),name=$('sn_'+suffix).value.trim();
+ const suffix=String(dayId),name=$('sn_'+suffix)?.value.trim();
  if(!name)return msg('Inserisci il nome del marcatore.',true);
- const inferredRole=findScorerRole(name),payload={match_id:id,player_id:player.id,scorer_name:name,scorer_role:inferredRole||$('sr_'+suffix).value,is_own_goal:$('og_'+suffix).checked};
- let result;
- if(existingId){
-   // Aggiorna esclusivamente il marcatore già appartenente a questo giocatore.
-   result=await sb.from('scorer_predictions').update(payload).eq('id',existingId).eq('player_id',player.id);
+ const inferredRole=findScorerRole(name);
+ const payload={match_id:firstMatch.id,player_id:player.id,scorer_name:name,scorer_role:inferredRole||$('sr_'+suffix).value,is_own_goal:$('og_'+suffix).checked};
+ // Ricarica sempre il record dal database prima di salvare: evita di usare un ID
+ // vecchio rimasto nel pulsante dopo un aggiornamento del riepilogo.
+ const matchIds=dayMatches.map(m=>m.id);
+ const {data:currentRows,error:lookupError}=await sb.from('scorer_predictions').select('id,match_id,scorer_name').eq('player_id',player.id).in('match_id',matchIds).limit(2);
+ if(lookupError)return msg('Impossibile verificare il marcatore esistente: '+lookupError.message,true);
+ let result,wasUpdate=false;
+ if(currentRows?.length){
+   wasUpdate=true;
+   const current=currentRows[0];
+   result=await sb.from('scorer_predictions').update(payload).eq('id',current.id).eq('player_id',player.id).select('id,scorer_name').maybeSingle();
  }else{
-   // Evita doppioni: se esiste già una scelta per questa giornata, aggiornala.
-   const matchIds=matches.filter(m=>m.matchday_id===dayId).map(m=>m.id);
-   const {data:already,error:checkError}=await sb.from('scorer_predictions').select('id').eq('player_id',player.id).in('match_id',matchIds).limit(1);
-   if(checkError)return msg(checkError.message,true);
-   if(already?.length)result=await sb.from('scorer_predictions').update(payload).eq('id',already[0].id).eq('player_id',player.id);
-   else result=await sb.from('scorer_predictions').insert(payload);
+   result=await sb.from('scorer_predictions').insert(payload).select('id,scorer_name').maybeSingle();
  }
- if(result.error)return msg(result.error.message,true);
- msg((existingId?'Marcatore modificato per ':'Marcatore salvato per ')+dayDisplayName(day)+'.');
+ if(result.error)return msg('Salvataggio del marcatore non riuscito: '+result.error.message,true);
+ // Supabase può non restituire errori quando una policy RLS impedisce di aggiornare
+ // righe non visibili: in tal caso non fingiamo che la modifica sia stata salvata.
+ if(!result.data)return msg('La modifica non è stata salvata. Controlla le autorizzazioni UPDATE della tabella scorer_predictions in Supabase.',true);
+ msg((wasUpdate?'Marcatore modificato per ':'Marcatore salvato per ')+dayDisplayName(day)+'.');
  await loadScorers();
 }
 function dateTimeLocalValue(value){if(!value)return '';const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';const pad=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;}
