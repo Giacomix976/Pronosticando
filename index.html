@@ -581,21 +581,22 @@ async function loadScorers(){
    if(!dayMatches.length)continue;
    const dayMatchIds=new Set(dayMatches.map(m=>m.id));
    const existing=rows.filter(x=>dayMatchIds.has(x.match_id));
-   // Un solo marcatore per giornata: se già presente, resta nel riepilogo piccolo.
-   if(existing.length)continue;
+   // Un solo marcatore per giornata: se già presente, riapriamo lo stesso modulo
+   // in modifica finché la giornata è aperta e la scadenza non è trascorsa.
    const firstMatch=dayMatches[0];
    const firstKickoff=firstMatch.kickoff_at?new Date(firstMatch.kickoff_at).getTime():null;
    const open=!firstMatch.is_finished&&(firstKickoff===null||firstKickoff>now);
    if(!open)continue;
-   const suffix=String(day.id);
-   forms.push(`<div class="match"><b>${esc(dayDisplayName(day))}</b><p class="tiny muted">Una sola scelta per tutta la giornata. Puoi inserirla fino alla chiusura programmata o al calcio d'inizio della prima partita, se precedente.</p>
-     <label>Nome e cognome del marcatore</label><input id="sn_${esc(suffix)}" placeholder="Es. Lautaro Martínez" list="scorer-roster_${esc(suffix)}"><datalist id="scorer-roster_${esc(suffix)}"></datalist><p id="scorer-role-hint_${esc(suffix)}" class="tiny muted">Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.</p><div id="scorerPhotoPreview_${esc(suffix)}" class="scorer-photo-preview hidden"></div>
-     <div class="row"><select id="sr_${esc(suffix)}"><option value="forward">Attaccante</option><option value="midfielder">Centrocampista</option><option value="defender">Difensore</option><option value="goalkeeper">Portiere</option></select><label><input type="checkbox" id="og_${esc(suffix)}" style="width:auto"> Autogol</label></div>
-     <button data-save-scorer="${esc(suffix)}" data-match="${esc(String(firstMatch.id))}" data-existing="">Salva marcatore</button></div>`);
+   const suffix=String(day.id),saved=existing[0]||null;
+   const role=saved?.scorer_role||'forward';
+   forms.push(`<div class="match"><b>${esc(dayDisplayName(day))}</b><p class="tiny muted">Una sola scelta per tutta la giornata. ${saved?'Puoi modificare il marcatore già inserito fino alla chiusura programmata.':'Puoi inserire il marcatore fino alla chiusura programmata.'}</p>
+     <label>Nome e cognome del marcatore</label><input id="sn_${esc(suffix)}" value="${esc(saved?.scorer_name||'')}" placeholder="Es. Lautaro Martínez" list="scorer-roster_${esc(suffix)}"><datalist id="scorer-roster_${esc(suffix)}"></datalist><p id="scorer-role-hint_${esc(suffix)}" class="tiny muted">Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.</p><div id="scorerPhotoPreview_${esc(suffix)}" class="scorer-photo-preview hidden"></div>
+     <div class="row"><select id="sr_${esc(suffix)}"><option value="forward" ${role==='forward'?'selected':''}>Attaccante</option><option value="midfielder" ${role==='midfielder'?'selected':''}>Centrocampista</option><option value="defender" ${role==='defender'?'selected':''}>Difensore</option><option value="goalkeeper" ${role==='goalkeeper'?'selected':''}>Portiere</option></select><label><input type="checkbox" id="og_${esc(suffix)}" ${saved?.is_own_goal?'checked':''} style="width:auto"> Autogol</label></div>
+     <button data-save-scorer="${esc(suffix)}" data-match="${esc(String(firstMatch.id))}" data-existing="${esc(saved?.id||'')}">${saved?'Modifica marcatore':'Salva marcatore'}</button></div>`);
  }
  $('scorerform').innerHTML=forms.join('')||'<p class="muted">Nessuna giornata corrente disponibile per inserire un nuovo marcatore.</p>';
  for(const day of currentDays){if($('sn_'+String(day.id)))setupScorerAutocompleteForDay(day.id)}
- document.querySelectorAll('[data-save-scorer]').forEach(b=>b.onclick=()=>saveScorer(b.dataset.match,null,b.dataset.saveScorer));
+ document.querySelectorAll('[data-save-scorer]').forEach(b=>b.onclick=()=>saveScorer(b.dataset.match,b.dataset.existing||null,b.dataset.saveScorer));
  // Riepilogo compatto di tutti i marcatori già inseriti, senza riaprire le vecchie giornate.
  $('scorerlist').innerHTML=rows.map(x=>{
    const m=matches.find(mm=>mm.id===x.match_id),d=days.find(dd=>dd.id===m?.matchday_id);
@@ -622,9 +623,20 @@ async function saveScorer(id,existingId,dayId){
  const suffix=String(dayId),name=$('sn_'+suffix).value.trim();
  if(!name)return msg('Inserisci il nome del marcatore.',true);
  const inferredRole=findScorerRole(name),payload={match_id:id,player_id:player.id,scorer_name:name,scorer_role:inferredRole||$('sr_'+suffix).value,is_own_goal:$('og_'+suffix).checked};
- const result=await sb.from('scorer_predictions').insert(payload);
+ let result;
+ if(existingId){
+   // Aggiorna esclusivamente il marcatore già appartenente a questo giocatore.
+   result=await sb.from('scorer_predictions').update(payload).eq('id',existingId).eq('player_id',player.id);
+ }else{
+   // Evita doppioni: se esiste già una scelta per questa giornata, aggiornala.
+   const matchIds=matches.filter(m=>m.matchday_id===dayId).map(m=>m.id);
+   const {data:already,error:checkError}=await sb.from('scorer_predictions').select('id').eq('player_id',player.id).in('match_id',matchIds).limit(1);
+   if(checkError)return msg(checkError.message,true);
+   if(already?.length)result=await sb.from('scorer_predictions').update(payload).eq('id',already[0].id).eq('player_id',player.id);
+   else result=await sb.from('scorer_predictions').insert(payload);
+ }
  if(result.error)return msg(result.error.message,true);
- msg('Marcatore salvato per '+dayDisplayName(day)+'.');
+ msg((existingId?'Marcatore modificato per ':'Marcatore salvato per ')+dayDisplayName(day)+'.');
  await loadScorers();
 }
 function dateTimeLocalValue(value){if(!value)return '';const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';const pad=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;}
