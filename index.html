@@ -545,7 +545,10 @@ async function loadScorers(){
  const rows=r.data||[],now=Date.now();
  // I moduli di inserimento compaiono SOLO per le giornate correnti ancora compilabili.
  // Tutti i marcatori già inseriti restano in un riepilogo compatto, come nella versione precedente.
- const currentDays=orderedDays().filter(day=>isDayEditable(day));
+ const currentDays=orderedDays().filter(day=>{
+   const deadline=getDayDeadline(day);
+   return day.status==='open'&&(deadline===null||deadline>now);
+ });
  const forms=[];
  for(const day of currentDays){
    const dayMatches=matches.filter(m=>m.matchday_id===day.id)
@@ -587,7 +590,9 @@ async function saveScorer(id,existingId,dayId){
  const match=matches.find(m=>m.id===id),day=days.find(d=>d.id===dayId);
  const firstMatch=matches.filter(m=>m.matchday_id===dayId).sort((a,b)=>new Date(a.kickoff_at||0)-new Date(b.kickoff_at||0))[0];
  const firstKickoff=firstMatch?.kickoff_at?new Date(firstMatch.kickoff_at).getTime():null;
- if(!match||!day||match.matchday_id!==day.id||!isDayEditable(day)||
+ const dayDeadline=day?getDayDeadline(day):null;
+ if(!match||!day||match.matchday_id!==day.id||day.status!=='open'||
+    dayDeadline!==null&&dayDeadline<=Date.now()||
     firstMatch?.is_finished||firstKickoff!==null&&firstKickoff<=Date.now())
    return msg('Scelta del marcatore chiusa: la prima partita della giornata è già iniziata oppure la giornata non è aperta.',true);
  const suffix=String(dayId),name=$('sn_'+suffix).value.trim();
