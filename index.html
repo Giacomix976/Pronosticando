@@ -355,15 +355,14 @@ function getDayDeadlineLabel(day){
 }
 function isDayManuallyUnlocked(day){return day?.manual_unlocked===true;}
 function isScorerDayCurrentlyOpen(day){
- // La sezione Marcatori deve mostrare SOLO le giornate che l'amministratore
- // ha esplicitamente aperto adesso (manual_unlocked), non tutte quelle future
- // che hanno status=open o una deadline futura.
- if(!day||day.status!=='open'||day.manual_unlocked!==true)return false;
- const now=Date.now();
- const kickoffs=matches.filter(m=>m.matchday_id===day.id&&m.kickoff_at)
-  .map(m=>new Date(m.kickoff_at).getTime()).filter(Number.isFinite);
- const firstKickoff=kickoffs.length?Math.min(...kickoffs):null;
- return firstKickoff===null||firstKickoff>now;
+ // I marcatori seguono lo stato di apertura della singola giornata,
+ // senza confrontarla con le altre giornate della stessa competizione.
+ // In questo modo possono essere aperte contemporaneamente, ad esempio,
+ // Conference League 6 e Serie A 16.
+ if(!day||day.status!=='open')return false;
+ if(day.manual_unlocked===true)return true;
+ const deadline=getDayDeadline(day);
+ return deadline!==null&&deadline>Date.now();
 }
 function isDayEditable(day){
  if(!day||day.status!=='open')return false;
