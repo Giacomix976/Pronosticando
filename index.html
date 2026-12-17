@@ -540,58 +540,77 @@ function setupScorerAutocomplete(){const input=$('sn'),role=$('sr'),hint=$('scor
  input.addEventListener('input',()=>{apply();loadScorerPhoto(input.value,'scorerPhotoPreview')});input.addEventListener('change',()=>{apply();loadScorerPhoto(input.value,'scorerPhotoPreview')});input.addEventListener('blur',()=>{apply();loadScorerPhoto(input.value,'scorerPhotoPreview')});apply();if(input.value.trim())loadScorerPhoto(input.value,'scorerPhotoPreview');
 }
 async function loadScorers(){
- let r=await sb.from('scorer_predictions').select('*').eq('player_id',player.id);
- if(r.error){$('scorerform').innerHTML='<p class="muted">Impossibile caricare il marcatore: '+esc(r.error.message)+'</p>';return}
- const rows=r.data||[];
- const day=days.find(d=>d.id===activeDayId);
- const dayMatches=matches.filter(m=>m.matchday_id===activeDayId);
- const existing=rows.filter(x=>dayMatches.some(m=>m.id===x.match_id));
- const now=Date.now();
- const firstMatch=dayMatches
-   .filter(m=>!m.is_finished&&(!m.kickoff_at||new Date(m.kickoff_at).getTime()>now))
-   .sort((a,b)=>new Date(a.kickoff_at||0)-new Date(b.kickoff_at||0))[0];
- const scorerDeadline=day?getDayDeadline(day):null;
- const open=!!day&&day.status==='open'&&
-   (scorerDeadline===null||scorerDeadline>now)&&
-   !!firstMatch;
- $('scorerform').innerHTML='';
- if(!day){
-   $('scorerform').innerHTML='<p class="muted">Non c’è una giornata attiva: il marcatore non è ancora disponibile.</p>';
- } else if(existing.length>1){
-   $('scorerform').innerHTML=`<p class="notice error">Sono presenti più marcatori per ${esc(dayDisplayName(day))}. Contatta un amministratore per correggere i dati.</p>`;
- } else if(existing.length===1){
-   const x=existing[0];
-   $('scorerform').innerHTML=`<div class="match"><b>${esc(dayDisplayName(day))}</b><div class="scorer-saved-choice"><div id="scorerSavedPhoto" class="scorer-photo-preview"></div><p>La tua scelta: <strong>${esc(x.scorer_name)}</strong> · ${esc(scorerRoleLabel(x.scorer_role))} ${x.is_own_goal?'· Autogol':''}</p></div>
-   ${open?`<label>Modifica il marcatore di questa giornata</label><input id="sn" value="${esc(x.scorer_name)}" placeholder="Nome e cognome" list="scorer-roster"><datalist id="scorer-roster"></datalist><p id="scorer-role-hint" class="tiny muted">Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.</p><div id="scorerPhotoPreview" class="scorer-photo-preview hidden"></div>
-   <div class="row"><select id="sr"><option value="forward" ${x.scorer_role==='forward'?'selected':''}>Attaccante</option><option value="midfielder" ${x.scorer_role==='midfielder'?'selected':''}>Centrocampista</option><option value="defender" ${x.scorer_role==='defender'?'selected':''}>Difensore</option><option value="goalkeeper" ${x.scorer_role==='goalkeeper'?'selected':''}>Portiere</option></select><label><input type="checkbox" id="og" style="width:auto" ${x.is_own_goal?'checked':''}> Autogol</label></div>
-   <button id="saveOneScorer">Aggiorna marcatore</button>`:'<p class="tiny muted">Scelta bloccata: la giornata non è più aperta.</p>'}</div>`;
-   if(open){setupScorerAutocomplete();$('saveOneScorer').onclick=()=>saveScorer(x.match_id,x.id,day.id);}else{loadScorerPhoto(x.scorer_name,'scorerSavedPhoto');}
- } else if(open){
-   $('scorerform').innerHTML=`<div class="match"><b>${esc(dayDisplayName(day))}</b><p class="tiny muted">Puoi scegliere o modificare il marcatore fino al calcio d’inizio della prima partita della giornata.</p>
-   <label>Nome e cognome del marcatore</label><input id="sn" placeholder="Es. Lautaro Martínez" list="scorer-roster"><datalist id="scorer-roster"></datalist><p id="scorer-role-hint" class="tiny muted">Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.</p><div id="scorerPhotoPreview" class="scorer-photo-preview hidden"></div>
-   <div class="row"><select id="sr"><option value="forward">Attaccante</option><option value="midfielder">Centrocampista</option><option value="defender">Difensore</option><option value="goalkeeper">Portiere</option></select><label><input type="checkbox" id="og" style="width:auto"> Autogol</label></div>
-   <button id="saveOneScorer">Salva marcatore</button></div>`;
-   setupScorerAutocomplete();$('saveOneScorer').onclick=()=>saveScorer(firstMatch.id,null,day.id);
- } else {
-   $('scorerform').innerHTML=`<p class="muted">Il marcatore di ${esc(dayDisplayName(day))} non è ancora disponibile: si sbloccherà quando si apriranno i pronostici della giornata.</p>`;
+ const r=await sb.from('scorer_predictions').select('*').eq('player_id',player.id);
+ if(r.error){$('scorerform').innerHTML='<p class="muted">Impossibile caricare i marcatori: '+esc(r.error.message)+'</p>';return}
+ const rows=r.data||[],now=Date.now();
+ // Mostra una scheda indipendente per ogni giornata: Serie A, Conference e le
+ // altre competizioni non dipendono più dall'unico activeDayId.
+ const relevantDays=orderedDays().filter(day=>
+   isDayEditable(day)||matches.some(m=>m.matchday_id===day.id&&rows.some(x=>x.match_id===m.id))
+ );
+ const cards=[];
+ for(const day of relevantDays){
+   const dayMatches=matches.filter(m=>m.matchday_id===day.id)
+     .sort((a,b)=>new Date(a.kickoff_at||0)-new Date(b.kickoff_at||0));
+   const dayMatchIds=new Set(dayMatches.map(m=>m.id));
+   const existing=rows.filter(x=>dayMatchIds.has(x.match_id));
+   const firstMatch=dayMatches[0]||null;
+   // Il marcatore è unico per giornata e si chiude al calcio d'inizio
+   // della prima partita, anche quando la giornata è stata sbloccata manualmente.
+   const firstKickoff=firstMatch?.kickoff_at?new Date(firstMatch.kickoff_at).getTime():null;
+   const kickoffStillOpen=!firstMatch||firstKickoff===null||firstKickoff>now;
+   const open=isDayEditable(day)&&!!firstMatch&&kickoffStillOpen;
+   if(existing.length>1){
+     cards.push(`<div class="match"><b>${esc(dayDisplayName(day))}</b><p class="notice error">Sono presenti più marcatori per questa giornata. Contatta un amministratore per correggere i dati.</p></div>`);
+     continue;
+   }
+   if(existing.length===1){
+     const x=existing[0];
+     cards.push(`<div class="match"><b>${esc(dayDisplayName(day))}</b><div class="scorer-saved-choice"><div id="scorerSavedPhoto_${esc(String(day.id))}" class="scorer-photo-preview"></div><p>La tua scelta: <strong>${esc(x.scorer_name)}</strong> · ${esc(scorerRoleLabel(x.scorer_role))} ${x.is_own_goal?'· Autogol':''}</p></div>
+       ${open?`<label>Modifica il marcatore di questa giornata</label><input id="sn_${esc(String(day.id))}" value="${esc(x.scorer_name)}" placeholder="Nome e cognome" list="scorer-roster_${esc(String(day.id))}"><datalist id="scorer-roster_${esc(String(day.id))}"></datalist><p id="scorer-role-hint_${esc(String(day.id))}" class="tiny muted">Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.</p><div id="scorerPhotoPreview_${esc(String(day.id))}" class="scorer-photo-preview hidden"></div>
+       <div class="row"><select id="sr_${esc(String(day.id))}"><option value="forward" ${x.scorer_role==='forward'?'selected':''}>Attaccante</option><option value="midfielder" ${x.scorer_role==='midfielder'?'selected':''}>Centrocampista</option><option value="defender" ${x.scorer_role==='defender'?'selected':''}>Difensore</option><option value="goalkeeper" ${x.scorer_role==='goalkeeper'?'selected':''}>Portiere</option></select><label><input type="checkbox" id="og_${esc(String(day.id))}" style="width:auto" ${x.is_own_goal?'checked':''}> Autogol</label></div>
+       <button data-save-scorer="${esc(String(day.id))}" data-match="${esc(String(x.match_id))}" data-existing="${esc(String(x.id))}">Aggiorna marcatore</button>`:'<p class="tiny muted">Scelta bloccata: la prima partita della giornata è già iniziata oppure la giornata non è aperta.</p>'}</div>`);
+   }else if(open){
+     cards.push(`<div class="match"><b>${esc(dayDisplayName(day))}</b><p class="tiny muted">Una sola scelta per tutta la giornata. Puoi modificarla fino al calcio d'inizio della prima partita.</p>
+       <label>Nome e cognome del marcatore</label><input id="sn_${esc(String(day.id))}" placeholder="Es. Lautaro Martínez" list="scorer-roster_${esc(String(day.id))}"><datalist id="scorer-roster_${esc(String(day.id))}"></datalist><p id="scorer-role-hint_${esc(String(day.id))}" class="tiny muted">Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.</p><div id="scorerPhotoPreview_${esc(String(day.id))}" class="scorer-photo-preview hidden"></div>
+       <div class="row"><select id="sr_${esc(String(day.id))}"><option value="forward">Attaccante</option><option value="midfielder">Centrocampista</option><option value="defender">Difensore</option><option value="goalkeeper">Portiere</option></select><label><input type="checkbox" id="og_${esc(String(day.id))}" style="width:auto"> Autogol</label></div>
+       <button data-save-scorer="${esc(String(day.id))}" data-match="${esc(String(firstMatch.id))}" data-existing="">Salva marcatore</button></div>`);
+   }else{
+     cards.push(`<div class="match"><b>${esc(dayDisplayName(day))}</b><p class="tiny muted">Marcatore non disponibile: la giornata non è aperta oppure la prima partita è già iniziata.</p></div>`);
+   }
  }
- $('scorerlist').innerHTML=rows.filter(x=>!dayMatches.some(m=>m.id===x.match_id)).map(x=>{
-   const m=matches.find(mm=>mm.id===x.match_id),d=days.find(dd=>dd.id===m?.matchday_id);
-   return `<div class="listrow">${esc(dayDisplayName(d||{label:'Giornata'}))}: ${esc(x.scorer_name)} · ${esc(scorerRoleLabel(x.scorer_role))} ${x.is_own_goal?'· Autogol':''}</div>`;
- }).join('');
+ $('scorerform').innerHTML=cards.join('')||'<p class="muted">Nessuna giornata disponibile per i marcatori.</p>';
+ for(const day of relevantDays){
+   const dayMatches=matches.filter(m=>m.matchday_id===day.id).sort((a,b)=>new Date(a.kickoff_at||0)-new Date(b.kickoff_at||0));
+   const existing=rows.filter(x=>dayMatches.some(m=>m.id===x.match_id));
+   if(existing.length===1&&!isDayEditable(day))loadScorerPhoto(existing[0].scorer_name,'scorerSavedPhoto_'+String(day.id));
+   const input=$('sn_'+String(day.id));
+   if(input)setupScorerAutocompleteForDay(day.id);
+ }
+ document.querySelectorAll('[data-save-scorer]').forEach(b=>b.onclick=()=>saveScorer(b.dataset.match,b.dataset.existing||null,b.dataset.saveScorer));
+ $('scorerlist').innerHTML='';
+}
+function setupScorerAutocompleteForDay(dayId){
+ const input=$('sn_'+String(dayId)),role=$('sr_'+String(dayId)),hint=$('scorer-role-hint_'+String(dayId)),list=$('scorer-roster_'+String(dayId));
+ if(!input||!role)return;
+ if(list)list.innerHTML=Object.keys(SCORER_ROSTER).sort((a,b)=>a.localeCompare(b,'it')).map(n=>`<option value="${esc(n)}"></option>`).join('');
+ const apply=()=>{const found=findScorerRole(input.value);if(found){role.value=found;if(hint)hint.textContent='✓ Ruolo riconosciuto automaticamente: '+SCORER_ROLE_KEYS[found]+'.';}else if(input.value.trim()){if(hint)hint.textContent='Giocatore non presente nell’archivio: seleziona manualmente il ruolo.';}else if(hint)hint.textContent='Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.'};
+ input.addEventListener('input',()=>{apply();loadScorerPhoto(input.value,'scorerPhotoPreview_'+String(dayId))});
+ input.addEventListener('change',()=>{apply();loadScorerPhoto(input.value,'scorerPhotoPreview_'+String(dayId))});
+ input.addEventListener('blur',apply);apply();if(input.value.trim())loadScorerPhoto(input.value,'scorerPhotoPreview_'+String(dayId));
 }
 async function saveScorer(id,existingId,dayId){
- let match=matches.find(m=>m.id===id),day=days.find(d=>d.id===dayId);
- const effectiveScorerDeadline=day?getDayDeadline(day):null;
- if(!match||!day||match.matchday_id!==day.id||day.id!==activeDayId||day.status!=='open'||
-    effectiveScorerDeadline!==null&&effectiveScorerDeadline<=Date.now()||
-    match.kickoff_at&&new Date(match.kickoff_at)<=new Date())
-   return msg('Scelta del marcatore chiusa: la prima partita della giornata è già iniziata.',true);
- let name=$('sn').value.trim();
+ const match=matches.find(m=>m.id===id),day=days.find(d=>d.id===dayId);
+ const firstMatch=matches.filter(m=>m.matchday_id===dayId).sort((a,b)=>new Date(a.kickoff_at||0)-new Date(b.kickoff_at||0))[0];
+ const firstKickoff=firstMatch?.kickoff_at?new Date(firstMatch.kickoff_at).getTime():null;
+ if(!match||!day||match.matchday_id!==day.id||!isDayEditable(day)||
+    firstKickoff!==null&&firstKickoff<=Date.now())
+   return msg('Scelta del marcatore chiusa: la prima partita della giornata è già iniziata oppure la giornata non è aperta.',true);
+ const suffix=String(dayId),name=$('sn_'+suffix).value.trim();
  if(!name)return msg('Inserisci il nome del marcatore.',true);
- let inferredRole=findScorerRole(name);let payload={match_id:id,player_id:player.id,scorer_name:name,scorer_role:inferredRole||$('sr').value,is_own_goal:$('og').checked};
- let result=existingId
-   ?await sb.from('scorer_predictions').update(payload).eq('id',existingId)
+ const inferredRole=findScorerRole(name),payload={match_id:id,player_id:player.id,scorer_name:name,scorer_role:inferredRole||$('sr_'+suffix).value,is_own_goal:$('og_'+suffix).checked};
+ const result=existingId
+   ?await sb.from('scorer_predictions').update(payload).eq('id',existingId).eq('player_id',player.id)
    :await sb.from('scorer_predictions').insert(payload);
  if(result.error)return msg(result.error.message,true);
  msg(existingId?'Marcatore aggiornato.':'Marcatore salvato per '+dayDisplayName(day)+'.');
