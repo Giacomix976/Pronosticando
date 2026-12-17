@@ -236,7 +236,7 @@ button:active{transform:scale(.97);}
 <p class="tiny muted">È consentita una sola partita bonus per giornata.</p>
 </div>
 <div class="card"><h3>Nuova competizione</h3><div class="grid"><div><label>Nome</label><input id="cname" placeholder="Serie A"></div><div><label>Categoria</label><select id="ccat"><option>Campionato</option><option>Coppa</option><option>Internazionale</option></select></div></div><button id="addcomp">Crea competizione</button></div>
-<div class="card"><h3>Nuova giornata</h3><div class="grid"><div><label>Competizione</label><select id="daycomp"></select></div><div><label>Nome giornata</label><input id="daylabel" placeholder="Giornata 12 / Finale"></div><div><label>Apertura pronostici</label><input id="dayopens" type="datetime-local"><small class="tiny muted">Lascia vuoto per apertura immediata/manuale.</small></div><div><label>Chiusura pronostici</label><input id="deadline" type="datetime-local"><small class="tiny muted">La chiusura avverrà comunque al calcio d’inizio della prima partita, se precedente.</small></div></div><button id="addday">Crea giornata</button></div><div class="card"><h3>Orari giornate già create</h3><p class="tiny muted">Imposta o modifica quando ogni giornata si apre e si chiude. Salvando gli orari, la gestione manuale viene disattivata e valgono gli orari programmati.</p><div id="dayScheduleAdmin" class="tiny muted">Caricamento giornate…</div></div>
+<div class="card"><h3>Nuova giornata</h3><div class="grid"><div><label>Competizione</label><select id="daycomp"></select></div><div><label>Nome giornata</label><input id="daylabel" placeholder="Giornata 12 / Finale"></div><div><label>Apertura pronostici</label><input id="dayopens" type="datetime-local"><small class="tiny muted">Lascia vuoto per apertura immediata/manuale.</small></div><div><label>Chiusura pronostici</label><input id="deadline" type="datetime-local"><small class="tiny muted">La chiusura programmata vale per tutta la giornata e per tutti gli utenti.</small></div></div><button id="addday">Crea giornata</button></div><div class="card"><h3>Orari giornate già create</h3><p class="tiny muted">Per ogni giornata scegli data e ora di apertura e chiusura. La chiusura impostata vale per tutti gli utenti e prevale sullo sblocco manuale. Le singole partite diventano comunque non modificabili al proprio calcio d’inizio.</p><div id="dayScheduleAdmin" class="tiny muted">Caricamento giornate…</div></div>
 <div class="card"><h3>Aggiungi partita</h3><div class="grid"><div><label>Giornata</label><select id="matchday"></select></div><div><label>Squadra casa</label><input id="home" placeholder="Inter"></div><div><label>Squadra ospite</label><input id="away" placeholder="Milan"></div><div><label>Data e ora</label><input id="kickoff" type="datetime-local"></div><div><label>Tipo</label><select id="mtype"><option value="regular">Normale</option><option value="final">Finale</option><option value="head_to_head">Scontro diretto</option></select></div><div style="align-self:end"><label><input id="jolly" type="checkbox" style="width:auto"> Partita Jolly</label></div></div><button id="addmatch">Aggiungi partita</button></div>
 <div class="card"><h3>Controllo pronostici e risultati per giornata</h3><p class="tiny muted">Apri una giornata per vedere chi ha pronosticato ogni partita, chi manca e inserire i risultati ufficiali. Le partite bonus sono incluse nella loro giornata.</p><div id="adminmatches" class="empty">Caricamento giornate…</div></div>
 <div class="card"><h3>Verifica marcatori</h3><p class="tiny muted">Conferma quali marcatori pronosticati sono corretti. Solo quelli confermati ricevono punti.</p><div id="scoreradmin" class="tiny muted">Caricamento…</div></div><div class="card"><h3>Ricalcolo classifica</h3><p class="tiny muted">Ricalcola i punteggi delle partite concluse senza duplicarli.</p><button id="recalcScores" class="secondary">Ricalcola tutti i punteggi</button></div><div class="card"><h3>Gestione scontri diretti</h3>
@@ -342,19 +342,14 @@ function updateBonusTarget(){const day=days.find(x=>x.id===$('bonusDay').value);
 $('bonusDay').addEventListener('change',updateBonusTarget);
 function dayStart(dayId){let ts=matches.filter(m=>m.matchday_id===dayId&&m.kickoff_at).map(m=>new Date(m.kickoff_at).getTime());return ts.length?Math.min(...ts):Number.MAX_SAFE_INTEGER}
 function orderedDays(){return [...days].sort((a,b)=>dayStart(a.id)-dayStart(b.id))}
-function isSerieA16Day(day){
- if(!day||!String(competitionName(day)||'').toLowerCase().includes('serie a'))return false;
- return /(?:^|\D)16(?:\D|$)/.test(String(day.label||''));
-}
-const SERIE_A_16_GLOBAL_CUTOFF=new Date('2026-12-18T18:30:00+01:00').getTime();
 function getDayDeadline(day){
- // La Serie A Giornata 16 ha una scadenza unica per tutti, anche se sbloccata manualmente.
- if(isSerieA16Day(day))return SERIE_A_16_GLOBAL_CUTOFF;
- const saved=day?.deadline_at?new Date(day.deadline_at).getTime():Number.MAX_SAFE_INTEGER;
+ // Se l'amministratore imposta una chiusura, vale esattamente quella data/ora
+ // per tutta la giornata e per tutti gli utenti. Il kickoff resta un blocco
+ // della singola partita, non anticipa la chiusura globale della giornata.
+ if(day?.deadline_at){const saved=new Date(day.deadline_at).getTime();return Number.isFinite(saved)?saved:null;}
+ // Senza una chiusura programmata, usa il calcio d'inizio della prima partita.
  const first=matches.filter(m=>m.matchday_id===day?.id&&m.kickoff_at).map(m=>new Date(m.kickoff_at).getTime()).filter(Number.isFinite);
- const firstKickoff=first.length?Math.min(...first):Number.MAX_SAFE_INTEGER;
- const effective=Math.min(saved,firstKickoff);
- return effective===Number.MAX_SAFE_INTEGER?null:effective;
+ return first.length?Math.min(...first):null;
 }
 function getDayDeadlineLabel(day){
  const ts=getDayDeadline(day);
@@ -364,28 +359,20 @@ function getDayOpening(day){const t=day?.opens_at?new Date(day.opens_at).getTime
 function isDayManuallyUnlocked(day){return day?.manual_unlocked===true;}
 function isDayWithinSchedule(day){const now=Date.now(),opens=getDayOpening(day),closes=getDayDeadline(day);return (opens===null||opens<=now)&&(closes===null||closes>now); }
 function isScorerDayCurrentlyOpen(day){
- // REGOLA MARCATORI: mostra solo giornate esplicitamente aperte.
- // Lo sblocco manuale mantiene aperta la giornata (es. Serie A 16).
- // Le altre richiedono una deadline_at salvata e futura (es. Conference 6).
- // NON usare il kickoff della prima partita come deadline implicita:
- // altrimenti tutte le giornate future risulterebbero aperte.
+ // I marcatori seguono le stesse aperture e chiusure programmate dei pronostici.
+ // Lo sblocco manuale vale solo quando non sono stati impostati orari.
  if(!day||day.status!=='open')return false;
- const now=Date.now();
- if(isSerieA16Day(day)&&now>=SERIE_A_16_GLOBAL_CUTOFF)return false;
- if(day.manual_unlocked===true)return true;
- const opens=day.opens_at?new Date(day.opens_at).getTime():null;
- const closes=day.deadline_at?new Date(day.deadline_at).getTime():null;
- if(opens!==null&&(!Number.isFinite(opens)||opens>now))return false;
- return closes!==null&&Number.isFinite(closes)&&closes>now;
+ const hasManualUnlock=day.manual_unlocked===true&&!day.opens_at&&!day.deadline_at;
+ const hasSchedule=!!(day.opens_at||day.deadline_at);
+ return (hasManualUnlock||hasSchedule)&&isDayEditable(day);
 }
 function isDayEditable(day){
  if(!day||day.status!=='open')return false;
- // La Serie A G16 si chiude per tutti alle 18:30 del 18/12/2026:
- // lo sblocco manuale non può superare questa scadenza globale.
- if(isSerieA16Day(day)&&Date.now()>=SERIE_A_16_GLOBAL_CUTOFF)return false;
- // Le altre giornate sbloccate manualmente restano compilabili indipendentemente
- // dalle altre giornate aperte e dalla loro scadenza ordinaria.
+ // Gli orari salvati dall'amministratore prevalgono sullo sblocco manuale.
+ // Se non ci sono orari, resta valido lo sblocco manuale.
  if(isDayManuallyUnlocked(day)&&!day.opens_at&&!day.deadline_at)return true;
+ // Senza orari programmati e senza sblocco manuale la giornata resta chiusa.
+ if(!day.opens_at&&!day.deadline_at)return false;
  return isDayWithinSchedule(day);
 }
 function getActiveDay(){
@@ -586,7 +573,7 @@ async function loadScorers(){
    const open=!firstMatch.is_finished&&(firstKickoff===null||firstKickoff>now);
    if(!open)continue;
    const suffix=String(day.id);
-   forms.push(`<div class="match"><b>${esc(dayDisplayName(day))}</b><p class="tiny muted">Una sola scelta per tutta la giornata. Puoi inserirla fino al calcio d'inizio della prima partita.</p>
+   forms.push(`<div class="match"><b>${esc(dayDisplayName(day))}</b><p class="tiny muted">Una sola scelta per tutta la giornata. Puoi inserirla fino alla chiusura programmata o al calcio d'inizio della prima partita, se precedente.</p>
      <label>Nome e cognome del marcatore</label><input id="sn_${esc(suffix)}" placeholder="Es. Lautaro Martínez" list="scorer-roster_${esc(suffix)}"><datalist id="scorer-roster_${esc(suffix)}"></datalist><p id="scorer-role-hint_${esc(suffix)}" class="tiny muted">Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.</p><div id="scorerPhotoPreview_${esc(suffix)}" class="scorer-photo-preview hidden"></div>
      <div class="row"><select id="sr_${esc(suffix)}"><option value="forward">Attaccante</option><option value="midfielder">Centrocampista</option><option value="defender">Difensore</option><option value="goalkeeper">Portiere</option></select><label><input type="checkbox" id="og_${esc(suffix)}" style="width:auto"> Autogol</label></div>
      <button data-save-scorer="${esc(suffix)}" data-match="${esc(String(firstMatch.id))}" data-existing="">Salva marcatore</button></div>`);
