@@ -216,9 +216,9 @@ button:active{transform:scale(.97);}
 </div>
 <nav class="tabs"><button class="active" data-tab="pred">⚽ Pronostici</button><button data-tab="scorers">🥅 Marcatori</button><button data-tab="rank">🏆 Classifica</button><button data-tab="h2h">⚔️ Scontri diretti</button><button data-tab="admin" id="adminTab" class="hidden">Amministrazione</button></nav>
 <section id="tab-pred" class="card"><div class="hero"><h2>⚽ Pronostici</h2><button class="secondary" id="refresh">Aggiorna</button></div><div id="predAdminDayControls" class="hidden" style="display:none;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 14px;padding:12px;border:1px solid #344638;border-radius:12px;background:#101a13"><button id="predUnlockDay" type="button">🔓 Sblocca giornata</button><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong>Blocco:</strong><input id="predCloseInput" type="datetime-local" style="max-width:230px"><span id="predDayState" class="tiny muted"></span></div></div><label for="dayselect">Seleziona giornata</label><select id="dayselect"></select><div id="dayhint" class="notice hidden"></div><div id="matches" class="empty">Caricamento…</div></section>
-<section id="tab-rank" class="card hidden"><h2>🏆 Classifica generale</h2><div id="ranking" class="empty">Caricamento…</div></section>
+<section id="tab-rank" class="card hidden"><h2>🏆 Classifica generale</h2><div id="ranking" class="empty">Caricamento…</div><div class="card" style="margin-top:18px"><h3>📊 Punteggi per giornata</h3><p class="tiny muted">Punti ottenuti da ciascun partecipante e totale complessivo della giornata, aggiornati dopo il salvataggio dei risultati e il ricalcolo della classifica.</p><div id="rankingByDay" class="empty">Caricamento punteggi giornalieri…</div></div></section>
 <section id="tab-h2h" class="card hidden"><h2>⚔️ Classifica scontri diretti</h2><p class="tiny muted">Punteggi storici e confronti delle giornate future. I risultati degli scontri diretti sono separati dalla classifica generale.</p><div id="h2h-ranking" class="empty">Caricamento…</div></section>
-<section id="tab-scorers" class="card hidden"><h2>🥅 Marcatori</h2><p class="muted tiny">Il marcatore si sblocca insieme ai pronostici della giornata attiva. Le giornate future restano bloccate. Puoi correggere la scelta fino alla scadenza.</p><div id="scorerform"></div><div id="scorerlist"></div></section>
+<section id="tab-scorers" class="card hidden"><h2>🥅 Marcatori</h2><p class="muted tiny">Il marcatore è una scelta unica per tutta la giornata, non è associato a una partita. Si sblocca insieme ai pronostici e puoi modificarlo fino alla scadenza.</p><div id="scorerform"></div><div id="scorerlist"></div></section>
 <section id="tab-admin" class="card hidden"><h2>🛠️ Pannello amministratore</h2><p class="muted tiny">Gestione competizioni, giornate, partite e risultati.</p>
 <div class="card"><h3>Calendari UEFA</h3>
 <p class="muted tiny">Importa/aggiorna i calendari Champions League, Europa League e Conference League.</p>
@@ -236,8 +236,7 @@ button:active{transform:scale(.97);}
 <p class="tiny muted">È consentita una sola partita bonus per giornata.</p>
 </div>
 <div class="card"><h3>Nuova competizione</h3><div class="grid"><div><label>Nome</label><input id="cname" placeholder="Serie A"></div><div><label>Categoria</label><select id="ccat"><option>Campionato</option><option>Coppa</option><option>Internazionale</option></select></div></div><button id="addcomp">Crea competizione</button></div>
-<div class="card"><h3>Nuova giornata</h3><div class="grid"><div><label>Competizione</label><select id="daycomp"></select></div><div><label>Nome giornata</label><input id="daylabel" placeholder="Giornata 12 / Finale"></div></div><p class="tiny muted">La nuova giornata viene creata bloccata. Potrai sbloccarla dalla cartella del campionato scegliendo l’orario di chiusura.</p><button id="addday">Crea giornata</button></div><div class="card"><h3>Gestione apertura giornate</h3><p class="tiny muted">Tutte le giornate sono bloccate, tranne Serie A 16 e Conference League 6. Per aprirne una, scegli la data e l’ora di chiusura e premi “Sblocca giornata”. Pronostici e marcatore si aprono insieme e si chiudono insieme per tutti. Ogni singola partita resta comunque bloccata dal proprio calcio d’inizio.</p><button class="secondary" id="resetDayLocks" style="margin-bottom:12px">Blocca tutte le giornate tranne Serie A 16 e Conference 6</button><div id="dayScheduleAdmin" class="tiny muted">Caricamento giornate…</div></div>
-<div class="card"><h3>Aggiungi partita</h3><div class="grid"><div><label>Giornata</label><select id="matchday"></select></div><div><label>Squadra casa</label><input id="home" placeholder="Inter"></div><div><label>Squadra ospite</label><input id="away" placeholder="Milan"></div><div><label>Data e ora</label><input id="kickoff" type="datetime-local"></div><div><label>Tipo</label><select id="mtype"><option value="regular">Normale</option><option value="final">Finale</option><option value="head_to_head">Scontro diretto</option></select></div><div style="align-self:end"><label><input id="jolly" type="checkbox" style="width:auto"> Partita Jolly</label></div></div><button id="addmatch">Aggiungi partita</button></div>
+<div class="card"><h3>Nuova giornata</h3><div class="grid"><div><label>Competizione</label><select id="daycomp"></select></div><div><label>Nome giornata</label><input id="daylabel" placeholder="Giornata 12 / Finale"></div></div><p class="tiny muted">La nuova giornata viene creata bloccata. Potrai sbloccarla dalla cartella del campionato scegliendo l’orario di chiusura.</p><button id="addday">Crea giornata</button></div><div class="card"><h3>Aggiungi partita</h3><div class="grid"><div><label>Giornata</label><select id="matchday"></select></div><div><label>Squadra casa</label><input id="home" placeholder="Inter"></div><div><label>Squadra ospite</label><input id="away" placeholder="Milan"></div><div><label>Data e ora</label><input id="kickoff" type="datetime-local"></div><div><label>Tipo</label><select id="mtype"><option value="regular">Normale</option><option value="final">Finale</option><option value="head_to_head">Scontro diretto</option></select></div><div style="align-self:end"><label><input id="jolly" type="checkbox" style="width:auto"> Partita Jolly</label></div></div><button id="addmatch">Aggiungi partita</button></div>
 <div class="card"><h3>Controllo pronostici e risultati per giornata</h3><p class="tiny muted">Apri una giornata per vedere chi ha pronosticato ogni partita, chi manca e inserire i risultati ufficiali. Le partite bonus sono incluse nella loro giornata.</p><div id="adminmatches" class="empty">Caricamento giornate…</div></div>
 <div class="card"><h3>Verifica marcatori</h3><p class="tiny muted">Conferma quali marcatori pronosticati sono corretti. Solo quelli confermati ricevono punti.</p><div id="scoreradmin" class="tiny muted">Caricamento…</div></div><div class="card"><h3>Ricalcolo classifica</h3><p class="tiny muted">Ricalcola i punteggi delle partite concluse senza duplicarli.</p><button id="recalcScores" class="secondary">Ricalcola tutti i punteggi</button></div><div class="card"><h3>Gestione scontri diretti</h3>
 <p class="tiny muted">Crea gli abbinamenti soltanto per le giornate future. A giornata conclusa inserisci i punti ottenuti dai due giocatori: il sistema assegna automaticamente 1-1, 3-0 o 6-0 secondo il regolamento.</p>
@@ -324,7 +323,7 @@ function competitionMark(name){
 }
 function dayBadge(day){return `${competitionMark(competitionName(day))}<span>${esc(dayDisplayName(day))}</span>`}
 function competitionSelectMark(name){const n=String(name||'').toLowerCase();return n.includes('champions')?'✦':n.includes('europa')?'🟠':n.includes('conference')?'🟢':n.includes('serie a')?'🔵':n.includes('premier')?'♛':'⚽'}
-async function loadDays(){let r=await sb.from('matchdays').select('*').order('created_at',{ascending:false});if(r.error){msg(r.error.message,true);return}days=r.data||[];$('matchday').innerHTML=days.map(x=>`<option value=\"${x.id}\">${esc(competitionSelectMark(competitionName(x)))} ${esc(dayDisplayName(x))}</option>`).join('');renderBonusDayOptions();updateBonusTarget();if(isAdmin)renderDayScheduleAdmin()}
+async function loadDays(){let r=await sb.from('matchdays').select('*').order('created_at',{ascending:false});if(r.error){msg(r.error.message,true);return}days=r.data||[];$('matchday').innerHTML=days.map(x=>`<option value=\"${x.id}\">${esc(competitionSelectMark(competitionName(x)))} ${esc(dayDisplayName(x))}</option>`).join('');renderBonusDayOptions();updateBonusTarget();}
 function renderBonusDayOptions(){
  const select=$('bonusDay');if(!select)return;
  const previous=select.value;
@@ -411,10 +410,10 @@ function renderPredAdminDayControls(){
  button.onclick=()=>unlockDay(day.id,'predCloseInput');
 }
 function renderMatchday(){let ordered=orderedDays(),active=getActiveDay();activeDayId=active?.id||null;if(!selectedDayId||!ordered.some(d=>d.id===selectedDayId))selectedDayId=activeDayId||ordered[0]?.id||null;let sel=$('dayselect');sel.innerHTML=ordered.map(d=>{let cutoff=getDayDeadline(d),tag=isDayManuallyUnlocked(d)?' · SBLOCCATA MANUALMENTE':(d.id===activeDayId?' · APERTA FINO AL '+getDayDeadlineLabel(d):(cutoff!==null&&cutoff>Date.now()?' · PROSSIMA':' · CONCLUSA / BLOCCATA'));return `<option value="${d.id}">${esc(competitionSelectMark(competitionName(d)))} ${esc(dayDisplayName(d))}${tag}</option>`}).join('');sel.value=selectedDayId||'';sel.onchange=()=>{selectedDayId=sel.value;renderSelectedMatches()};renderPredAdminDayControls();renderSelectedMatches()}
-function renderSelectedMatches(){renderPredAdminDayControls();let day=days.find(d=>d.id===selectedDayId),list=matches.filter(m=>m.matchday_id===selectedDayId).sort((a,b)=>new Date(a.kickoff_at||0)-new Date(b.kickoff_at||0));let hint=$('dayhint');hint.classList.remove('hidden');if(!day){hint.textContent='Nessuna giornata disponibile.';$('matches').innerHTML='';return}let isActive=isDayEditable(day),manualUnlock=isDayManuallyUnlocked(day),dayDeadline=getDayDeadline(day),deadlinePassed=dayDeadline!==null&&dayDeadline<=Date.now();if(manualUnlock&&isActive){hint.textContent='Giornata sbloccata manualmente: puoi compilare i pronostici. Ogni altra giornata sbloccata rimane disponibile.'}else if(isActive){hint.textContent='Pronostici aperti fino al '+getDayDeadlineLabel(day)+', cioè prima del calcio d’inizio della prima partita.'}else if(dayStart(day.id)>Date.now()){hint.textContent='Giornata futura: puoi consultare le partite, ma i pronostici non sono ancora aperti.'}else{hint.textContent='Giornata conclusa o bloccata: puoi consultare le partite e gli eventuali risultati, ma non modificare i pronostici.'}let editable=isActive&&(manualUnlock||!deadlinePassed);$('matches').innerHTML='';if(!list.length){$('matches').innerHTML='<div class="empty">Nessuna partita in questa giornata.</div>';return}list.forEach(m=>{let p=predictionMap[m.id],kickoffPassed=m.kickoff_at&&new Date(m.kickoff_at).getTime()<=Date.now(),closed=!editable||kickoffPassed||m.is_finished;let d=document.createElement('div');d.className='match';d.innerHTML=`<div class="matchtop"><span class="pill">${dayBadge(day)}${m.is_bonus?' · ★ BONUS':(m.is_jolly?' · ★ JOLLY':'')}</span><span class="tiny muted">${m.kickoff_at?new Date(m.kickoff_at).toLocaleString('it-IT'):''}</span></div><div class="teams">${esc(m.home_team)} <span class="muted">vs</span> ${esc(m.away_team)}</div><div class="row"><div class="scores"><input type="number" min="0" max="30" id="ph${m.id}" placeholder="0" value="${p?.predicted_home??''}" ${closed?'disabled':''}><b>:</b><input type="number" min="0" max="30" id="pa${m.id}" placeholder="0" value="${p?.predicted_away??''}" ${closed?'disabled':''}></div><div style="display:flex;flex-direction:column;flex:1;min-width:145px;gap:6px"><button data-save="${m.id}" class="${p?'prediction-saved':''}" ${closed?'disabled':''} style="${p?'background:#245b32!important;color:#fff!important;border:2px solid #65c77a!important':''}">${p?'✓  PRONOSTICO SALVATO':'Salva pronostico'}</button><span data-prediction-state="${m.id}" style="display:${p?'inline-flex':'none'};align-items:center;gap:6px;width:max-content;background:#173f25;border:1px solid #4caf68;color:#c9f7d3;border-radius:20px;padding:5px 10px;font-size:12px;font-weight:800">✓ SALVATO</span></div></div>${closed?'<p class="tiny muted">Pronostici non disponibili per questa partita.</p>':''}${m.is_finished?`<p class="tiny">Risultato ufficiale: ${m.result_home} - ${m.result_away}</p>`:''}`;$('matches').appendChild(d)});document.querySelectorAll('[data-save]').forEach(b=>{
+function renderSelectedMatches(){renderPredAdminDayControls();let day=days.find(d=>d.id===selectedDayId),list=matches.filter(m=>m.matchday_id===selectedDayId).sort((a,b)=>new Date(a.kickoff_at||0)-new Date(b.kickoff_at||0));let hint=$('dayhint');hint.classList.remove('hidden');if(!day){hint.textContent='Nessuna giornata disponibile.';$('matches').innerHTML='';return}let isActive=isDayEditable(day),manualUnlock=isDayManuallyUnlocked(day),dayDeadline=getDayDeadline(day),deadlinePassed=dayDeadline!==null&&dayDeadline<=Date.now();if(manualUnlock&&isActive){hint.textContent='Giornata sbloccata manualmente: puoi compilare i pronostici. Ogni altra giornata sbloccata rimane disponibile.'}else if(isActive){hint.textContent='Pronostici aperti fino al '+getDayDeadlineLabel(day)+', cioè prima del calcio d’inizio della prima partita.'}else if(dayStart(day.id)>Date.now()){hint.textContent='Giornata futura: puoi consultare le partite, ma i pronostici non sono ancora aperti.'}else{hint.textContent='Giornata conclusa o bloccata: puoi consultare le partite e gli eventuali risultati, ma non modificare i pronostici.'}let editable=isActive&&(manualUnlock||!deadlinePassed);$('matches').innerHTML='';if(!list.length){$('matches').innerHTML='<div class="empty">Nessuna partita in questa giornata.</div>';return}list.forEach(m=>{let predictionRows=predictionMap[m.id]||[],p=predictionRows.find(x=>x.player_id===player.id),showAll=list.length>0&&list.every(x=>x.is_finished===true&&x.result_home!==null&&x.result_away!==null),allPredictions=showAll?`<div class="predictiongrid"><strong style="grid-column:1/-1">Pronostici di tutti</strong>${predictionRows.map(x=>`<div class="predictionitem"><b>${esc(window.pronosticandoPlayerNames?.[x.player_id]||'Partecipante')}</b><span class="predscore">${x.predicted_home} - ${x.predicted_away}</span></div>`).join('')||'<span class="tiny muted">Nessun pronostico registrato.</span>'}</div>`:'',kickoffPassed=m.kickoff_at&&new Date(m.kickoff_at).getTime()<=Date.now(),closed=!editable||kickoffPassed||m.is_finished;let d=document.createElement('div');d.className='match';d.innerHTML=`<div class="matchtop"><span class="pill">${dayBadge(day)}${m.is_bonus?' · ★ BONUS':(m.is_jolly?' · ★ JOLLY':'')}</span><span class="tiny muted">${m.kickoff_at?new Date(m.kickoff_at).toLocaleString('it-IT'):''}</span></div><div class="teams">${esc(m.home_team)} <span class="muted">vs</span> ${esc(m.away_team)}</div><div class="row"><div class="scores"><input type="number" min="0" max="30" id="ph${m.id}" placeholder="0" value="${p?.predicted_home??''}" ${closed?'disabled':''}><b>:</b><input type="number" min="0" max="30" id="pa${m.id}" placeholder="0" value="${p?.predicted_away??''}" ${closed?'disabled':''}></div><div style="display:flex;flex-direction:column;flex:1;min-width:145px;gap:6px"><button data-save="${m.id}" class="${p?'prediction-saved':''}" ${closed?'disabled':''} style="${p?'background:#245b32!important;color:#fff!important;border:2px solid #65c77a!important':''}">${p?'✓  PRONOSTICO SALVATO':'Salva pronostico'}</button><span data-prediction-state="${m.id}" style="display:${p?'inline-flex':'none'};align-items:center;gap:6px;width:max-content;background:#173f25;border:1px solid #4caf68;color:#c9f7d3;border-radius:20px;padding:5px 10px;font-size:12px;font-weight:800">✓ SALVATO</span></div></div>${closed?'<p class="tiny muted">Pronostici non disponibili per questa partita.</p>':''}${m.is_finished?`<p class="tiny">Risultato ufficiale: ${m.result_home} - ${m.result_away}</p>`:''}${allPredictions}`;$('matches').appendChild(d)});document.querySelectorAll('[data-save]').forEach(b=>{
  const id=b.dataset.save,home=$('ph'+id),away=$('pa'+id),state=document.querySelector(`[data-prediction-state="${id}"]`);
  const updateState=()=>{
-  const saved=predictionMap[id],same=!!saved&&home.value!==''&&away.value!==''&&Number(home.value)===Number(saved.predicted_home)&&Number(away.value)===Number(saved.predicted_away);
+  const saved=(predictionMap[id]||[]).find(x=>x.player_id===player.id),same=!!saved&&home.value!==''&&away.value!==''&&Number(home.value)===Number(saved.predicted_home)&&Number(away.value)===Number(saved.predicted_away);
   b.classList.toggle('prediction-saved',same);
   b.textContent=same?'✓  PRONOSTICO SALVATO':'Salva pronostico';
   b.style.cssText=same?'background:#245b32!important;color:#fff!important;border:2px solid #65c77a!important':'';
@@ -424,7 +423,33 @@ function renderSelectedMatches(){renderPredAdminDayControls();let day=days.find(
  home.addEventListener('input',updateState);away.addEventListener('input',updateState);
 })}
 let predictionMap={};
-async function loadMatches(){let r=await sb.from('matches').select('*').order('kickoff_at');if(r.error){msg(r.error.message,true);return}matches=r.data||[];renderBonusDayOptions();let pr=await sb.from('predictions').select('*').eq('player_id',player.id);predictionMap={};(pr.data||[]).forEach(p=>predictionMap[p.match_id]=p);renderMatchday();if(isAdmin)renderAdminMatches()}
+async function loadMatches(){
+ let r=await sb.from('matches').select('*').order('kickoff_at');
+ if(r.error){msg(r.error.message,true);return;}
+ matches=r.data||[];renderBonusDayOptions();
+ const pn=await sb.from('players').select('id,display_name');window.pronosticandoPlayerNames=Object.fromEntries((pn.data||[]).map(x=>[x.id,x.display_name]));
+ const own=await sb.from('predictions').select('*').eq('player_id',player.id);
+ if(own.error){msg('Impossibile caricare i tuoi pronostici: '+own.error.message,true);return;}
+ let allRows=[...(own.data||[])];
+ const revealedDayIds=new Set(days.filter(day=>{
+  const dm=matches.filter(m=>m.matchday_id===day.id);
+  return dm.length>0&&dm.every(m=>m.is_finished===true&&m.result_home!==null&&m.result_away!==null);
+ }).map(d=>d.id));
+ if(revealedDayIds.size){
+  const ids=matches.filter(m=>revealedDayIds.has(m.matchday_id)).map(m=>m.id);
+  if(ids.length){
+   const all=await sb.from('predictions').select('*').in('match_id',ids);
+   if(all.error)msg('Pronostici degli altri partecipanti non ancora visibili: esegui lo script SQL di abilitazione della consultazione.',true);
+   else{
+    const keyed=new Map(allRows.map(x=>[x.match_id+':'+x.player_id,x]));
+    (all.data||[]).forEach(x=>keyed.set(x.match_id+':'+x.player_id,x));
+    allRows=[...keyed.values()];
+   }
+  }
+ }
+ predictionMap={};allRows.forEach(x=>{(predictionMap[x.match_id]||(predictionMap[x.match_id]=[])).push(x);});
+ renderMatchday();if(isAdmin)renderAdminMatches();
+}
 async function savePrediction(id){
  let match=matches.find(m=>m.id===id),day=days.find(d=>d.id===match?.matchday_id);
  if(!match||!isDayEditable(day)||match.kickoff_at&&new Date(match.kickoff_at)<=new Date())return msg('I pronostici per questa giornata sono chiusi: la giornata non è aperta oppure la partita è già iniziata.',true);
@@ -434,7 +459,7 @@ async function savePrediction(id){
  if(button){button.disabled=true;button.textContent='Salvataggio…';}
  const {error}=await sb.from('predictions').upsert({match_id:id,player_id:player.id,predicted_home:Number(h),predicted_away:Number(a)},{onConflict:'match_id,player_id'});
  if(error){if(button){button.disabled=false;button.textContent='Salva pronostico';}return msg(error.message,true);}
- predictionMap[id]={...(predictionMap[id]||{}),match_id:id,player_id:player.id,predicted_home:Number(h),predicted_away:Number(a)};
+ const ownRows=predictionMap[id]||[],ownIndex=ownRows.findIndex(x=>x.player_id===player.id),ownValue={match_id:id,player_id:player.id,predicted_home:Number(h),predicted_away:Number(a)};if(ownIndex>=0)ownRows[ownIndex]=ownValue;else ownRows.push(ownValue);predictionMap[id]=ownRows;
  // Aggiorna immediatamente il feedback visivo della singola partita, senza attendere un nuovo caricamento.
  if(button){button.disabled=false;button.classList.add('prediction-saved');button.textContent='✓  PRONOSTICO SALVATO';button.style.cssText='background:#245b32!important;color:#fff!important;border:2px solid #65c77a!important';}
  const state=document.querySelector(`[data-prediction-state="${id}"]`);
@@ -457,6 +482,7 @@ async function loadRanking(){
  (s.data||[]).forEach(x=>totals[x.player_id]=(totals[x.player_id]||0)+Number(x.points||0));
  let rows=(p.data||[]).map(x=>({...x,points:totals[x.id]||0})).sort((a,b)=>b.points-a.points||a.display_name.localeCompare(b.display_name));
  $('ranking').innerHTML=rows.map((x,i)=>`<div class="listrow"><b>${i+1}. ${esc(x.display_name)}</b><strong>${x.points} pt</strong></div>`).join('')||'Classifica vuota.';
+ renderRankingByDay(s.data||[],p.data||[]);
  const myIndex=player?rows.findIndex(x=>x.id===player.id):-1;
  const rankEl=$('myPositionRank'),pointsEl=$('myPositionPoints'),messageEl=$('myPositionMessage'),card=$('myPositionCard');
  if(rankEl&&pointsEl&&messageEl&&card){
@@ -471,6 +497,23 @@ async function loadRanking(){
   }
  }
  renderMyMatchdayPoints(s.data||[]);
+}
+function renderRankingByDay(scoreRows,playerRows){
+ const host=$('rankingByDay');if(!host)return;
+ const valid=(scoreRows||[]).filter(x=>x.matchday_id);
+ const completedIds=days.filter(day=>{const dm=matches.filter(m=>m.matchday_id===day.id);return dm.length>0&&dm.every(m=>m.is_finished===true&&m.result_home!==null&&m.result_away!==null);}).map(d=>d.id);
+ const ids=[...new Set([...completedIds,...valid.map(x=>x.matchday_id)])].filter(id=>completedIds.includes(id));
+ if(!ids.length){host.innerHTML='<p class="tiny muted">I punteggi compariranno qui quando saranno inseriti i risultati e ricalcolata la classifica.</p>';return;}
+ const names=new Map((playerRows||[]).map(p=>[p.id,p.display_name]));
+ const grouped=ids.map(id=>{
+  const day=days.find(d=>d.id===id),rows=valid.filter(x=>x.matchday_id===id),byPlayer=new Map();
+  rows.forEach(x=>byPlayer.set(x.player_id,(byPlayer.get(x.player_id)||0)+Number(x.points||0)));
+  return {id,label:day?dayDisplayName(day):'Giornata',comp:day?competitionName(day):'',total:[...byPlayer.values()].reduce((a,b)=>a+b,0),byPlayer};
+ }).sort((a,b)=>dayStart(b.id)-dayStart(a.id));
+ host.innerHTML=grouped.map(g=>{
+  const detail=(playerRows||[]).map(p=>({name:p.display_name,points:g.byPlayer.get(p.id)||0})).sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name));
+  return `<details class="dayfolder"><summary><span>${competitionMark(g.comp)} ${esc(g.label)}</span><strong>${g.total} pt totali</strong></summary><div class="daycontent">${detail.map((x,i)=>`<div class="listrow"><span>${i+1}. ${esc(x.name)}</span><b>${x.points} pt</b></div>`).join('')}</div></details>`;
+ }).join('');
 }
 function renderMyMatchdayPoints(scoreRows){
  const host=$('myMatchdayPointsList');
@@ -593,8 +636,7 @@ async function loadScorers(){
    const dayMatches=matches.filter(m=>m.matchday_id===day.id)
      .sort((a,b)=>new Date(a.kickoff_at||0)-new Date(b.kickoff_at||0));
    if(!dayMatches.length)continue;
-   const dayMatchIds=new Set(dayMatches.map(m=>m.id));
-   const existing=rows.filter(x=>dayMatchIds.has(x.match_id));
+   const existing=rows.filter(x=>String(x.matchday_id)===String(day.id));
    // Un solo marcatore per giornata: se già presente, riapriamo lo stesso modulo
    // in modifica finché la giornata è aperta e la scadenza non è trascorsa.
    const firstMatch=dayMatches[0];
@@ -606,14 +648,14 @@ async function loadScorers(){
    forms.push(`<div class="match"><b>${esc(dayDisplayName(day))}</b><p class="tiny muted">Una sola scelta per tutta la giornata. ${saved?'Puoi modificare il marcatore già inserito fino alla chiusura programmata.':'Puoi inserire il marcatore fino alla chiusura programmata.'}</p>
      <label>Nome e cognome del marcatore</label><input id="sn_${esc(suffix)}" value="${esc(saved?.scorer_name||'')}" placeholder="Es. Lautaro Martínez" list="scorer-roster_${esc(suffix)}"><datalist id="scorer-roster_${esc(suffix)}"></datalist><p id="scorer-role-hint_${esc(suffix)}" class="tiny muted">Scrivi o seleziona un calciatore: il ruolo verrà riconosciuto automaticamente se presente in archivio.</p><div id="scorerPhotoPreview_${esc(suffix)}" class="scorer-photo-preview hidden"></div>
      <div class="row"><select id="sr_${esc(suffix)}"><option value="forward" ${role==='forward'?'selected':''}>Attaccante</option><option value="midfielder" ${role==='midfielder'?'selected':''}>Centrocampista</option><option value="defender" ${role==='defender'?'selected':''}>Difensore</option><option value="goalkeeper" ${role==='goalkeeper'?'selected':''}>Portiere</option></select><label><input type="checkbox" id="og_${esc(suffix)}" ${saved?.is_own_goal?'checked':''} style="width:auto"> Autogol</label></div>
-     <button data-save-scorer="${esc(suffix)}" data-match="${esc(String(firstMatch.id))}" data-existing="${esc(saved?.id||'')}">${saved?'Modifica marcatore':'Salva marcatore'}</button></div>`);
+     <button data-save-scorer="${esc(suffix)}" data-existing="${esc(saved?.id||'')}">${saved?'Modifica marcatore':'Salva marcatore'}</button></div>`);
  }
  $('scorerform').innerHTML=forms.join('')||'<p class="muted">Nessuna giornata corrente disponibile per inserire un nuovo marcatore.</p>';
  for(const day of currentDays){if($('sn_'+String(day.id)))setupScorerAutocompleteForDay(day.id)}
- document.querySelectorAll('[data-save-scorer]').forEach(b=>b.onclick=()=>saveScorer(b.dataset.match,b.dataset.existing||null,b.dataset.saveScorer));
+ document.querySelectorAll('[data-save-scorer]').forEach(b=>b.onclick=()=>saveScorer(b.dataset.existing||null,b.dataset.saveScorer));
  // Riepilogo compatto di tutti i marcatori già inseriti, senza riaprire le vecchie giornate.
  $('scorerlist').innerHTML=rows.map(x=>{
-   const m=matches.find(mm=>mm.id===x.match_id),d=days.find(dd=>dd.id===m?.matchday_id);
+   const d=days.find(dd=>String(dd.id)===String(x.matchday_id));
    return `<div class="listrow"><span>${esc(d?dayDisplayName(d):'Giornata')}</span><strong>${esc(x.scorer_name)}</strong><span class="tiny muted">${esc(scorerRoleLabel(x.scorer_role))}${x.is_own_goal?' · Autogol':''}</span></div>`;
  }).join('')||'<p class="tiny muted">Nessun marcatore inserito.</p>';
 }
@@ -626,34 +668,28 @@ function setupScorerAutocompleteForDay(dayId){
  input.addEventListener('change',()=>{apply();loadScorerPhoto(input.value,'scorerPhotoPreview_'+String(dayId))});
  input.addEventListener('blur',apply);apply();if(input.value.trim())loadScorerPhoto(input.value,'scorerPhotoPreview_'+String(dayId));
 }
-async function saveScorer(id,existingId,dayId){
- const match=matches.find(m=>String(m.id)===String(id)),day=days.find(d=>String(d.id)===String(dayId));
+async function saveScorer(existingId,dayId){
+ const day=days.find(d=>String(d.id)===String(dayId));
  const dayMatches=matches.filter(m=>String(m.matchday_id)===String(dayId)).sort((a,b)=>new Date(a.kickoff_at||0)-new Date(b.kickoff_at||0));
  const firstMatch=dayMatches[0];
  const firstKickoff=firstMatch?.kickoff_at?new Date(firstMatch.kickoff_at).getTime():null;
- if(!match||!day||String(match.matchday_id)!==String(day.id)||!isScorerDayCurrentlyOpen(day)||
-    firstMatch?.is_finished||firstKickoff!==null&&firstKickoff<=Date.now())
+ if(!day||!firstMatch||!isScorerDayCurrentlyOpen(day)||firstMatch.is_finished||firstKickoff!==null&&firstKickoff<=Date.now())
    return msg('Scelta del marcatore chiusa: la prima partita della giornata è già iniziata oppure la giornata non è aperta.',true);
  const suffix=String(dayId),name=$('sn_'+suffix)?.value.trim();
  if(!name)return msg('Inserisci il nome del marcatore.',true);
  const inferredRole=findScorerRole(name);
- const payload={match_id:firstMatch.id,player_id:player.id,scorer_name:name,scorer_role:inferredRole||$('sr_'+suffix).value,is_own_goal:$('og_'+suffix).checked};
- // Ricarica sempre il record dal database prima di salvare: evita di usare un ID
- // vecchio rimasto nel pulsante dopo un aggiornamento del riepilogo.
- const matchIds=dayMatches.map(m=>m.id);
- const {data:currentRows,error:lookupError}=await sb.from('scorer_predictions').select('id,match_id,scorer_name').eq('player_id',player.id).in('match_id',matchIds).limit(2);
+ const payload={matchday_id:day.id,match_id:null,player_id:player.id,scorer_name:name,scorer_role:inferredRole||$('sr_'+suffix).value,is_own_goal:$('og_'+suffix).checked};
+ const {data:currentRows,error:lookupError}=await sb.from('scorer_predictions').select('id,scorer_name').eq('player_id',player.id).eq('matchday_id',day.id).limit(2);
  if(lookupError)return msg('Impossibile verificare il marcatore esistente: '+lookupError.message,true);
+ if((currentRows||[]).length>1)return msg('Sono presenti più marcatori per questa giornata: contatta un amministratore prima di modificare.',true);
  let result,wasUpdate=false;
  if(currentRows?.length){
    wasUpdate=true;
-   const current=currentRows[0];
-   result=await sb.from('scorer_predictions').update(payload).eq('id',current.id).eq('player_id',player.id).select('id,scorer_name').maybeSingle();
+   result=await sb.from('scorer_predictions').update(payload).eq('id',currentRows[0].id).eq('player_id',player.id).select('id,scorer_name').maybeSingle();
  }else{
    result=await sb.from('scorer_predictions').insert(payload).select('id,scorer_name').maybeSingle();
  }
  if(result.error)return msg('Salvataggio del marcatore non riuscito: '+result.error.message,true);
- // Supabase può non restituire errori quando una policy RLS impedisce di aggiornare
- // righe non visibili: in tal caso non fingiamo che la modifica sia stata salvata.
  if(!result.data)return msg('La modifica non è stata salvata. Controlla le autorizzazioni UPDATE della tabella scorer_predictions in Supabase.',true);
  msg((wasUpdate?'Marcatore modificato per ':'Marcatore salvato per ')+dayDisplayName(day)+'.');
  await loadScorers();
@@ -805,7 +841,7 @@ async function loadScorerAdmin(){
  const groupRows=(items)=>{
   const groups=new Map();
   items.forEach(x=>{
-   const m=mmap[x.match_id],d=m?dmap[m.matchday_id]:null;
+   const d=dmap[x.matchday_id]||null;
    const key=d?.id||'unknown';
    if(!groups.has(key))groups.set(key,{day:d,items:[]});
    groups.get(key).items.push(x);
@@ -823,19 +859,17 @@ async function loadScorerAdmin(){
  const roleOptions=x=>`<option value="" ${!x.scorer_role?'selected':''}>Seleziona ruolo</option><option value="forward" ${x.scorer_role==='forward'?'selected':''}>Attaccante · 2 pt</option><option value="midfielder" ${x.scorer_role==='midfielder'?'selected':''}>Centrocampista · 5 pt</option><option value="defender" ${x.scorer_role==='defender'?'selected':''}>Difensore · 9 pt</option><option value="goalkeeper" ${x.scorer_role==='goalkeeper'?'selected':''}>Portiere · 50 pt</option>`;
  const roleControl=x=>`<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><label class="tiny">Ruolo:</label><select data-scorer-role="${x.id}" style="min-width:175px"><option value="" ${!x.scorer_role?'selected':''}>Seleziona ruolo</option><option value="forward" ${x.scorer_role==='forward'?'selected':''}>Attaccante · 2 pt/gol</option><option value="midfielder" ${x.scorer_role==='midfielder'?'selected':''}>Centrocampista · 5 pt/gol</option><option value="defender" ${x.scorer_role==='defender'?'selected':''}>Difensore · 9 pt/gol</option><option value="goalkeeper" ${x.scorer_role==='goalkeeper'?'selected':''}>Portiere · 50 pt/gol</option></select><label class="tiny">Gol:</label><input data-scorer-goals="${x.id}" type="number" min="1" max="10" step="1" value="${Math.max(1,Number(x.goals_count)||1)}" style="width:76px;margin:0;padding:9px"><button class="secondary" data-scorer-role-save="${x.id}">Salva ruolo/gol</button></span>`;
  const rowHtml=x=>{
-  const m=mmap[x.match_id];
   return `<div class="listrow scorer-admin-row" style="gap:10px;align-items:center;flex-wrap:wrap">
    <span><b>${esc(pmap[x.player_id]||'Giocatore')}</b> · ${esc(x.scorer_name)}<br>
-   <span class="tiny muted">${esc(m?m.home_team+' - '+m.away_team:'Partita')} ${x.is_own_goal?'· Autogol':''}</span></span>
+   <span class="tiny muted">Marcatore della giornata ${x.is_own_goal?'· Autogol':''}</span></span>
    ${roleControl(x)}
    <span><button class="secondary" data-scorer-correct="${x.id}" data-value="true">Corretto</button> <button class="secondary" data-scorer-correct="${x.id}" data-value="false">Errato</button></span>
   </div>`;
  };
  const historyHtml=x=>{
-  const m=mmap[x.match_id];
   return `<div class="listrow scorer-admin-row" style="gap:10px;align-items:center;flex-wrap:wrap">
    <span><b>${esc(pmap[x.player_id]||'Giocatore')}</b> · ${esc(x.scorer_name)}<br>
-   <span class="tiny muted">${esc(m?m.home_team+' - '+m.away_team:'Partita')} ${x.is_own_goal?'· Autogol':''}</span></span>
+   <span class="tiny muted">Marcatore della giornata ${x.is_own_goal?'· Autogol':''}</span></span>
    ${roleControl(x)}
    <span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>${x.is_correct===true?'CORRETTO':'ERRATO'}</b><button class="secondary" data-scorer-reverify="${x.id}">↻ Riverifica</button></span>
   </div>`;
